@@ -21,6 +21,7 @@ This repository contains the starter code, briefing specifications, role deliver
 | **Mission 09** | *Large Magellanic Cloud / Tarantula Nebula (`SEC-09-LMC`)* | Agentic RAG, Corrective RAG (CRAG), Self-RAG Reflection & Hardware-Accelerated Retrieval on Free Google TPUs (`torch_tpu`) | [`mission-09/`](./mission-09/) |
 | **Mission 10** | *Boötes Deep Void (`SEC-10-VOID`)* | AI Safety, Semantic Entropy, CaMeL Dual-LLM Injection Defense & OpenTelemetry (`gen_ai.*`) Agent Observability | [`mission-10/`](./mission-10/) |
 | **Mission 11** | *Andromeda Galaxy Core (`SEC-11-M31`)* | Multi-Agent Systems (MAS), State-Graph Reducers, Least-Context Handoffs, Condorcet Debate Quorums, 3-Color DFS Deadlock Defense & Google ADK 2.0 / Antigravity Studio | [`mission-11/`](./mission-11/) |
+| **Mission 12** | *Triangulum Galaxy / NGC 604 (`SEC-12-M33`)* | Model Context Protocol (MCP `2026-07-28` Stateless Core), Streamable HTTP, JSON-RPC 2.0 Frame Sanitization, Progressive Disclosure & Google Cloud Remote MCP / Model Armor Security | [`mission-12/`](./mission-12/) |
 
 ---
 
