@@ -1,7 +1,12 @@
 """
-Mission 12 — Part 3: Data & Payload Specialist
+Mission 12 — Part 3: Data & Payload Specialist (Starter Template)
 Progressive Disclosure Tool Router & Context Economics Benchmark
 Waypoint: SEC-12-M33 (Triangulum Galaxy / NGC 604)
+
+Instructions:
+Implement the `# TODO` blocks in `search_tools` and `calculate_token_savings`, then run:
+    python progressive_disclosure_router.py
+All assertions in the verification harness at the bottom must pass.
 """
 
 from typing import Dict, List
@@ -15,32 +20,31 @@ class ProgressiveDisclosureRouter:
         self.tokens_per_schema = tokens_per_schema
 
     def search_tools(self, query: str, top_k: int = 3) -> List[dict]:
-        """Rank tools by keyword overlap and lazily hydrate only the top-k full schemas."""
-        q_tokens = set(query.lower().split())
-        scored = []
-        for name, schema in self.registry.items():
-            haystack = f"{name} {schema.get('description', '')} {schema.get('domain', '')}".lower()
-            overlap = sum(1 for tok in q_tokens if tok in haystack)
-            if overlap > 0:
-                scored.append((overlap, name, schema))
-        scored.sort(key=lambda item: item[0], reverse=True)
-        return [{name: schema} for _, name, schema in scored[:top_k]]
+        """
+        Rank tools in `self.registry` by relevance to `query` (e.g., keyword overlap
+        against tool name, description, and domain) and return at most `top_k` hydrated
+        tool dictionaries of the form `{tool_name: schema}` sorted by descending relevance.
+        """
+        # TODO: Implement two-stage semantic/keyword ranking and return the top_k hydrated schemas.
+        raise NotImplementedError("TODO: Implement ProgressiveDisclosureRouter.search_tools()")
 
     def calculate_token_savings(self, hydrated_tools: List[dict], index_overhead_tokens: int = 120) -> dict:
-        eager_tax = len(self.registry) * self.tokens_per_schema
-        progressive_tax = index_overhead_tokens + len(hydrated_tools) * self.tokens_per_schema
-        savings = max(0, eager_tax - progressive_tax)
-        savings_pct = round((savings / max(eager_tax, 1)) * 100.0, 2)
-        multiplier = round(eager_tax / max(progressive_tax, 1), 2)
-        return {
-            "total_registry_tools": len(self.registry),
-            "hydrated_tools": len(hydrated_tools),
-            "eager_tokens": eager_tax,
-            "progressive_tokens": progressive_tax,
-            "tokens_saved": savings,
-            "savings_percent": savings_pct,
-            "compression_multiplier": multiplier,
-        }
+        """
+        Quantify context token savings of Progressive Disclosure vs. Eager Upfront Loading.
+
+        Formulas:
+        - eager_tokens       = len(self.registry) * self.tokens_per_schema
+        - progressive_tokens = index_overhead_tokens + len(hydrated_tools) * self.tokens_per_schema
+        - tokens_saved       = max(0, eager_tokens - progressive_tokens)
+        - savings_percent    = round((tokens_saved / max(eager_tokens, 1)) * 100.0, 2)
+        - compression_multiplier = round(eager_tokens / max(progressive_tokens, 1), 2)
+
+        Return a dict containing keys:
+        `total_registry_tools`, `hydrated_tools`, `eager_tokens`, `progressive_tokens`,
+        `tokens_saved`, `savings_percent`, `compression_multiplier`.
+        """
+        # TODO: Compute and return the token economics benchmark dictionary.
+        raise NotImplementedError("TODO: Implement ProgressiveDisclosureRouter.calculate_token_savings()")
 
 
 def build_starship_50_tool_registry() -> Dict[str, dict]:
@@ -56,6 +60,9 @@ def build_starship_50_tool_registry() -> Dict[str, dict]:
     return registry
 
 
+# ==============================================================================
+# VERIFICATION HARNESS (DO NOT MODIFY)
+# ==============================================================================
 if __name__ == "__main__":
     registry = build_starship_50_tool_registry()
     router = ProgressiveDisclosureRouter(registry, tokens_per_schema=180)
@@ -63,8 +70,12 @@ if __name__ == "__main__":
     hydrated = router.search_tools("spectroscopy calibration NGC 604", top_k=3)
     report = router.calculate_token_savings(hydrated)
 
-    assert len(hydrated) == 3
-    assert report["savings_percent"] > 90.0
+    assert len(hydrated) == 3, f"Expected 3 hydrated tools, got {len(hydrated)}"
+    assert all("spectroscopy" in next(iter(item.keys())) for item in hydrated), "Top-3 tools should match spectroscopy domain"
+    assert report["eager_tokens"] == 9000, "Eager token tax for 50 tools * 180 should be 9000"
+    assert report["progressive_tokens"] == 660, "Progressive token tax (120 + 3*180) should be 660"
+    assert report["savings_percent"] > 90.0, "Expected >90% token savings"
+
     print(
         f"[PASS] Data: Progressive Disclosure Confirmed "
         f"(Eager={report['eager_tokens']} tok -> Progressive={report['progressive_tokens']} tok | "

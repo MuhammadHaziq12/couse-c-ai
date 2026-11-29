@@ -1,7 +1,12 @@
 """
 USSE Noosphere — Mission 09 (SEC-09-LMC: Large Magellanic Cloud / Tarantula Nebula)
-Station Role 2: Communications & Protocol Officer
+Station Role 2: Communications & Protocol Officer (Starter Template)
 Deliverable: crag_selfrag_protocol.py
+
+Instructions:
+Implement the `# TODO` methods in `CragSelfRagProtocol`, then run:
+    python crag_selfrag_protocol.py
+All assertions in the verification harness at the bottom must pass.
 """
 
 from dataclasses import dataclass
@@ -57,13 +62,14 @@ class CragSelfRagProtocol:
         return [t for t in tokens if t not in self.STOPWORDS and len(t) > 1]
 
     def score_relevance(self, query: str, text_segment: str) -> float:
-        """Lightweight lexical + entity overlap evaluator E_psi(q, segment) in [0, 1]."""
-        q_kws = set(self._tokenize_keywords(query))
-        s_kws = set(self._tokenize_keywords(text_segment))
-        if not q_kws or not s_kws:
-            return 0.0
-        overlap = len(q_kws.intersection(s_kws)) / len(q_kws)
-        return round(min(1.0, overlap * 1.25), 3)
+        """
+        Lightweight lexical + entity overlap evaluator E_psi(q, segment) in [0.0, 1.0].
+
+        Hint: compute keyword overlap `|Q ∩ S| / |Q|` using `self._tokenize_keywords`,
+        scale slightly (e.g. `* 1.25`) and clamp to `1.0`.
+        """
+        # TODO: Implement relevance scoring in [0.0, 1.0].
+        raise NotImplementedError("TODO: Implement CragSelfRagProtocol.score_relevance()")
 
     def decompose_into_strips(self, document: str) -> List[str]:
         """Splits a document into atomic 1-sentence knowledge strips."""
@@ -78,36 +84,20 @@ class CragSelfRagProtocol:
 
     def evaluate_and_filter(self, query: str, documents: List[str]) -> CragEvaluationResult:
         """
-        Executes CRAG three-way branch (CORRECT / AMBIGUOUS / INCORRECT)
-        and Decompose-then-Recompose strip pruning.
+        Execute CRAG three-way branching (`CORRECT` / `AMBIGUOUS` / `INCORRECT`) and
+        Decompose-then-Recompose strip pruning.
+
+        Requirements:
+        1. Score each document with `self.score_relevance(query, doc)` and take `max_conf`.
+        2. Decompose each document into sentence strips (`self.decompose_into_strips`) and
+           retain only strips with `score_relevance(query, strip) >= self.strip_threshold`.
+        3. Branch on `max_conf`:
+           - `>= self.theta_high` -> `action = "CORRECT"`, `rewritten_relay_query = ""`
+           - `< self.theta_low`   -> `action = "INCORRECT"`, discard local strips (`[]`), rewrite query
+           - otherwise            -> `action = "AMBIGUOUS"`, keep filtered strips and rewrite query
         """
-        doc_scores = [self.score_relevance(query, doc) for doc in documents]
-        max_conf = max(doc_scores) if doc_scores else 0.0
-
-        retained_strips: List[str] = []
-        for doc in documents:
-            for strip in self.decompose_into_strips(doc):
-                if self.score_relevance(query, strip) >= self.strip_threshold:
-                    retained_strips.append(strip)
-
-        if max_conf >= self.theta_high:
-            action: CragAction = "CORRECT"
-            relay_query = ""
-        elif max_conf < self.theta_low:
-            action = "INCORRECT"
-            retained_strips = []  # Discard noisy local chunks completely
-            relay_query = self.rewrite_for_deep_space_relay(query)
-        else:
-            action = "AMBIGUOUS"
-            relay_query = self.rewrite_for_deep_space_relay(query)
-
-        return CragEvaluationResult(
-            query=query,
-            action=action,
-            max_confidence=max_conf,
-            retained_strips=retained_strips,
-            rewritten_relay_query=relay_query,
-        )
+        # TODO: Implement CRAG evaluator and knowledge-strip filter.
+        raise NotImplementedError("TODO: Implement CragSelfRagProtocol.evaluate_and_filter()")
 
     def score_self_rag_candidates(
         self,
@@ -119,60 +109,27 @@ class CragSelfRagProtocol:
         w_use: float = 0.5,
     ) -> List[SelfRagCandidateScore]:
         """
-        Scores candidate generation segments using Self-RAG reflection tokens:
-        [ISREL], [ISSUP], and [ISUSE], returning candidates sorted best-first.
+        Score candidate generations using Self-RAG reflection tokens `[ISREL]`, `[ISSUP]`, `[ISUSE]`,
+        and return `List[SelfRagCandidateScore]` sorted descending by `composite_critique_score`.
+
+        Requirements:
+        1. Check relevance `[ISREL]`: `is_rel = self.score_relevance(query, text) >= 0.30`.
+        2. Check grounding `[ISSUP]` against `evidence_strips`:
+           - Compute keyword entailment ratio `|cand_kws ∩ ev_kws| / |cand_kws|`.
+           - Extract numeric literals (`r"\\b\\d+(?:\\.\\d+)?\\b"`) from both candidate and evidence;
+             detect unverified/hallucinated numbers (`cand_nums - ev_nums`).
+           - Assign `"FULLY_SUPPORTED"` only if entailment is high (e.g. `>= 0.55`) AND there are
+             zero unverified numbers; otherwise `"PARTIALLY_SUPPORTED"` or `"NO_SUPPORT"`.
+        3. Combine weighted `[ISREL]`, `[ISSUP]`, and `[ISUSE]` into `composite_critique_score`
+           and sort candidates best-first.
         """
-        combined_evidence = " ".join(evidence_strips)
-        ev_kws = set(self._tokenize_keywords(combined_evidence))
-        scored: List[SelfRagCandidateScore] = []
-
-        for cand in candidates:
-            cid = cand["id"]
-            text = cand["text"]
-            cand_kws = set(self._tokenize_keywords(text))
-
-            is_rel = self.score_relevance(query, text) >= 0.30
-            if not ev_kws or not cand_kws:
-                entailment_ratio = 0.0
-            else:
-                entailment_ratio = len(cand_kws.intersection(ev_kws)) / len(cand_kws)
-
-            # Check for ungrounded numbers not present in evidence
-            cand_nums = set(re.findall(r"\b\d+(?:\.\d+)?\b", text))
-            ev_nums = set(re.findall(r"\b\d+(?:\.\d+)?\b", combined_evidence))
-            unverified_nums = cand_nums - ev_nums
-
-            if entailment_ratio >= 0.55 and len(unverified_nums) == 0:
-                support: SupportLevel = "FULLY_SUPPORTED"
-                sup_val = 1.0
-                utility = 5 if is_rel else 3
-            elif entailment_ratio >= 0.30:
-                support = "PARTIALLY_SUPPORTED"
-                sup_val = 0.3
-                utility = 3
-            else:
-                support = "NO_SUPPORT"
-                sup_val = -1.0
-                utility = 1
-
-            rel_val = 1.0 if is_rel else -0.5
-            use_val = (utility - 3.0) / 2.0  # Normalized in [-1, 1]
-
-            composite = round(w_rel * rel_val + w_sup * sup_val + w_use * use_val, 3)
-            scored.append(
-                SelfRagCandidateScore(
-                    candidate_id=cid,
-                    response_text=text,
-                    is_relevant=is_rel,
-                    support_level=support,
-                    utility_score=utility,
-                    composite_critique_score=composite,
-                )
-            )
-
-        return sorted(scored, key=lambda x: x.composite_critique_score, reverse=True)
+        # TODO: Implement Self-RAG critique scoring and numeric grounding verification.
+        raise NotImplementedError("TODO: Implement CragSelfRagProtocol.score_self_rag_candidates()")
 
 
+# ==============================================================================
+# VERIFICATION HARNESS (DO NOT MODIFY)
+# ==============================================================================
 if __name__ == "__main__":
     protocol = CragSelfRagProtocol()
     q = "What is the bolometric luminosity and mass of Wolf-Rayet star R136a1 in 30 Doradus?"

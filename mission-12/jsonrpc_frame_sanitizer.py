@@ -1,7 +1,12 @@
 """
-Mission 12 — Part 2: Communications & Protocol Officer
+Mission 12 — Part 2: Communications & Protocol Officer (Starter Template)
 JSON-RPC 2.0 Frame Validator & stdio Banner Sanitizer (Ship Anomaly 12 Defense)
 Waypoint: SEC-12-M33 (Triangulum Galaxy / NGC 604)
+
+Instructions:
+Implement the `# TODO` block in `JSONRPCFrameSanitizer.sanitize_and_parse`, then run:
+    python jsonrpc_frame_sanitizer.py
+All assertions in the verification harness at the bottom must pass.
 """
 
 import json
@@ -12,65 +17,50 @@ class JSONRPCFrameSanitizer:
     """Strips non-JSON stdout banner pollution and enforces strict JSON-RPC 2.0 compliance."""
 
     def sanitize_and_parse(self, raw_stdout: str) -> Dict[str, Any]:
-        # Strip prepended non-JSON log lines (common stdio transport hazard)
-        start_idx = raw_stdout.find("{")
-        if start_idx == -1:
-            return {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": -32700, "message": "Parse error: no JSON object found in stdout"},
-            }
+        """
+        Sanitize a raw stdio line/buffer and validate strict JSON-RPC 2.0 framing.
 
-        json_str = raw_stdout[start_idx:].strip()
-        try:
-            frame = json.loads(json_str)
-        except json.JSONDecodeError:
-            return {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": -32700, "message": "Parse error: malformed JSON syntax"},
-            }
-
-        if not isinstance(frame, dict) or frame.get("jsonrpc") != "2.0":
-            return {
-                "jsonrpc": "2.0",
-                "id": frame.get("id") if isinstance(frame, dict) else None,
-                "error": {"code": -32600, "message": "Invalid Request: jsonrpc must be '2.0'"},
-            }
-
-        has_method = "method" in frame
-        has_result = "result" in frame
-        has_error = "error" in frame
-
-        # Mutually exclusive result vs error for responses; must have at least one valid body key
-        if (has_result and has_error) or not (has_method or has_result or has_error):
-            return {
-                "jsonrpc": "2.0",
-                "id": frame.get("id"),
-                "error": {"code": -32600, "message": "Invalid Request: ambiguous or empty JSON-RPC payload"},
-            }
-
-        return frame
+        Requirements:
+        1. Strip any prepended non-JSON diagnostic text (e.g. `INFO:` / `DEBUG:` banners)
+           by locating the start of the JSON object (`'{'`). If none is found, return a
+           JSON-RPC `-32700` Parse error dict.
+        2. Parse the JSON substring. On `json.JSONDecodeError`, return a `-32700` Parse error dict.
+        3. Validate that the parsed frame is a dict with `frame.get("jsonrpc") == "2.0"`.
+           Otherwise return a `-32600` Invalid Request dict.
+        4. Enforce structural validity: a valid frame must have at least one of `"method"`,
+           `"result"`, or `"error"`, and MUST NOT contain both `"result"` and `"error"`
+           simultaneously. Otherwise return a `-32600` Invalid Request dict.
+        5. Return the validated frame dict.
+        """
+        # TODO: Implement stdio stdout banner stripping and strict JSON-RPC 2.0 validation.
+        raise NotImplementedError("TODO: Implement JSONRPCFrameSanitizer.sanitize_and_parse()")
 
 
+# ==============================================================================
+# VERIFICATION HARNESS (DO NOT MODIFY)
+# ==============================================================================
 if __name__ == "__main__":
     sanitizer = JSONRPCFrameSanitizer()
 
     # 1. Polluted stdio stream (banner noise before valid JSON frame)
     polluted = 'INFO: Booting NGC-604 relay...\nDEBUG: Ready\n{"jsonrpc": "2.0", "id": 10, "result": {"status": "ok"}}'
     parsed = sanitizer.sanitize_and_parse(polluted)
-    assert parsed["result"]["status"] == "ok"
+    assert parsed["result"]["status"] == "ok", "Failed to strip stdout banner pollution"
 
     # 2. Corrupt JSON syntax -> -32700 Parse error
     corrupt = '{"jsonrpc": "2.0", "id": 11, "result": '
-    assert sanitizer.sanitize_and_parse(corrupt)["error"]["code"] == -32700
+    assert sanitizer.sanitize_and_parse(corrupt)["error"]["code"] == -32700, "Corrupt JSON must return -32700"
 
-    # 3. Missing jsonrpc: "2.0" -> -32600 Invalid Request
+    # 3. Plain text with no JSON object -> -32700 Parse error
+    plain_noise = "WARNING: sensor calibration offline"
+    assert sanitizer.sanitize_and_parse(plain_noise)["error"]["code"] == -32700, "Non-JSON stdout must return -32700"
+
+    # 4. Missing jsonrpc: "2.0" -> -32600 Invalid Request
     missing_ver = '{"id": 12, "method": "tools/list"}'
-    assert sanitizer.sanitize_and_parse(missing_ver)["error"]["code"] == -32600
+    assert sanitizer.sanitize_and_parse(missing_ver)["error"]["code"] == -32600, "Missing jsonrpc 2.0 must return -32600"
 
-    # 4. Both result and error simultaneously -> -32600 Invalid Request
+    # 5. Both result and error simultaneously -> -32600 Invalid Request
     ambiguous = '{"jsonrpc": "2.0", "id": 13, "result": "ok", "error": {"code": -32000, "message": "fail"}}'
-    assert sanitizer.sanitize_and_parse(ambiguous)["error"]["code"] == -32600
+    assert sanitizer.sanitize_and_parse(ambiguous)["error"]["code"] == -32600, "Mutually exclusive result/error violated"
 
     print("[PASS] Protocol: JSON-RPC 2.0 Frame Validator & stdio Banner Sanitizer Confirmed.")

@@ -1,13 +1,17 @@
 """
 USSE Noosphere — Mission 09 (SEC-09-LMC: Large Magellanic Cloud / Tarantula Nebula)
-Station Role 1: Systems Architect
+Station Role 1: Systems Architect (Starter Template)
 Deliverable: adaptive_rag_tpu_router.py
+
+Instructions:
+Implement the `# TODO` methods in `AdaptiveRagTpuRouter`, then run:
+    python adaptive_rag_tpu_router.py
+All assertions in the verification harness at the bottom must pass.
 """
 
-from dataclasses import dataclass, field
-from typing import Dict, List, Literal, Optional
+from dataclasses import dataclass
+from typing import List, Literal
 import re
-import time
 import torch
 
 # Optional TorchTPU import (available on Google Colab TPU v5e-1 / Kaggle / Cloud TPU VMs)
@@ -102,77 +106,42 @@ class AdaptiveRagTpuRouter:
         self.device = get_compute_device()
 
     def decompose_multi_hop_query(self, query: str) -> List[str]:
-        """Splits a complex multi-hop query into bounded atomic sub-queries (<= max_hops)."""
-        parts = re.split(r"\b(?:and determine|and compare|while|versus|vs\.?|as well as|and how)\b", query, flags=re.IGNORECASE)
-        cleaned = [p.strip(" ,?.") for p in parts if len(p.strip()) > 8]
-        if len(cleaned) <= 1:
-            # Fallback conjunction split
-            conj_parts = [p.strip(" ,?.") for p in re.split(r"\band\b", query, flags=re.IGNORECASE) if len(p.strip()) > 10]
-            if len(conj_parts) > 1:
-                cleaned = conj_parts
-        return cleaned[: self.max_hops] if len(cleaned) > 1 else [query]
+        """
+        Split a compositional multi-hop query into bounded atomic sub-queries (<= self.max_hops).
+
+        Hints:
+        1. Split on relational/conjunctive connectors such as `and determine`, `and compare`,
+           `while`, `versus`, `vs.`, `as well as`, `and how` (case-insensitive).
+        2. Strip whitespace and trailing punctuation (` ,?.`), keeping clauses longer than 8 chars.
+        3. If <= 1 clause is produced, try a fallback split on `\\band\\b`.
+        4. Cap the result at `self.max_hops`; if no split applies, return `[query]`.
+        """
+        # TODO: Implement multi-hop query decomposition bounded by self.max_hops.
+        raise NotImplementedError("TODO: Implement AdaptiveRagTpuRouter.decompose_multi_hop_query()")
 
     def route_query(self, query: str) -> RoutingDecision:
         """
-        Classifies query complexity into NO_RETRIEVAL, SINGLE_STEP_RAG, or MULTI_HOP_AGENT
-        and estimates latency/token cost on TorchTPU vs. standard execution.
+        Classify `query` into one of `"NO_RETRIEVAL"`, `"SINGLE_STEP_RAG"`, or `"MULTI_HOP_AGENT"`,
+        and return a populated `RoutingDecision`.
+
+        Requirements:
+        1. Count matches against `self.MULTI_HOP_INDICATORS` (`multi_hits`) and
+           `self.DOMAIN_ENTITY_INDICATORS` (`entity_hits`), plus decomposed clause count.
+        2. Compute a bounded `complexity_score` in `[0.0, 1.0]`.
+        3. Route selection logic:
+           - `"MULTI_HOP_AGENT"`: when `multi_hits >= 1` and (`entity_hits >= 2` or `clause_count >= 2`),
+             with `planned_hops` in `[2, self.max_hops]` and decomposed `sub_queries`.
+           - `"SINGLE_STEP_RAG"`: when `entity_hits >= 1` (or long domain question), `planned_hops = 1`.
+           - `"NO_RETRIEVAL"`: self-contained parametric/math queries, `planned_hops = 0`, `sub_queries = []`.
+        4. Estimate TTFT (`estimated_ttft_ms`, scaled by TPU vs. CPU/GPU) and `estimated_token_cost`.
         """
-        q_lower = query.lower().strip()
-
-        multi_hits = sum(1 for kw in self.MULTI_HOP_INDICATORS if kw in q_lower)
-        entity_hits = sum(1 for kw in self.DOMAIN_ENTITY_INDICATORS if kw in q_lower)
-        clause_count = len(self.decompose_multi_hop_query(query))
-
-        # Complexity score in [0, 1]
-        raw_score = 0.35 * multi_hits + 0.25 * entity_hits + 0.20 * max(0, clause_count - 1)
-        complexity_score = round(min(1.0, raw_score), 3)
-
-        # Speedup factor when running on native TPU HBM
-        tpu_accel = 1.0 if self.device.type == "tpu" else 1.35
-
-        if multi_hits >= 1 and (entity_hits >= 2 or clause_count >= 2):
-            sub_qs = self.decompose_multi_hop_query(query)
-            hops = min(self.max_hops, max(2, len(sub_qs)))
-            return RoutingDecision(
-                query=query,
-                route="MULTI_HOP_AGENT",
-                complexity_score=max(0.70, complexity_score),
-                planned_hops=hops,
-                sub_queries=sub_qs,
-                estimated_ttft_ms=round(185.0 * hops * tpu_accel, 1),
-                estimated_token_cost=420 + 680 * hops,
-                rationale=(
-                    f"Detected compositional multi-hop structure ({multi_hits} relational operators, "
-                    f"{entity_hits} domain entities). Routing to iterative CRAG + Self-RAG loop ({hops} hops)."
-                ),
-            )
-        elif entity_hits >= 1 or "?" in q_lower and len(q_lower.split()) > 9:
-            return RoutingDecision(
-                query=query,
-                route="SINGLE_STEP_RAG",
-                complexity_score=max(0.35, min(0.65, complexity_score)),
-                planned_hops=1,
-                sub_queries=[query],
-                estimated_ttft_ms=round(140.0 * tpu_accel, 1),
-                estimated_token_cost=580,
-                rationale=(
-                    f"Single-hop domain lookup ({entity_hits} domain entities). "
-                    "Routing to single-pass TorchTPU HBM ColBERT index."
-                ),
-            )
-        else:
-            return RoutingDecision(
-                query=query,
-                route="NO_RETRIEVAL",
-                complexity_score=min(0.25, complexity_score),
-                planned_hops=0,
-                sub_queries=[],
-                estimated_ttft_ms=round(55.0 * tpu_accel, 1),
-                estimated_token_cost=160,
-                rationale="Self-contained parametric or mathematical query; bypassing retrieval index (0 hops).",
-            )
+        # TODO: Implement Adaptive RAG query complexity scoring and routing.
+        raise NotImplementedError("TODO: Implement AdaptiveRagTpuRouter.route_query()")
 
 
+# ==============================================================================
+# VERIFICATION HARNESS (DO NOT MODIFY)
+# ==============================================================================
 if __name__ == "__main__":
     hw = get_hardware_telemetry()
     print(f"[Architect Hardware Check] Device={hw.device_type} ({hw.device_name}) | Backend={hw.torch_compile_backend}")

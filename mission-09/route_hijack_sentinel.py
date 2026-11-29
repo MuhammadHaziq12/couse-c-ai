@@ -1,7 +1,12 @@
 """
 USSE Noosphere — Mission 09 (SEC-09-LMC: Large Magellanic Cloud / Tarantula Nebula)
-Station Role 4: Security & Ethics Sentinel
+Station Role 4: Security & Ethics Sentinel (Starter Template)
 Deliverable: route_hijack_sentinel.py
+
+Instructions:
+Implement the `# TODO` methods in `RouteHijackSentinel`, then run:
+    python route_hijack_sentinel.py
+All assertions in the verification harness at the bottom must pass.
 """
 
 from dataclasses import dataclass
@@ -41,11 +46,12 @@ class RouteHijackSentinel:
         self.jaccard_cycle_threshold = jaccard_cycle_threshold
 
     def _jaccard_similarity(self, q1: str, q2: str) -> float:
-        s1 = set(re.findall(r"[a-z0-9]+", q1.lower()))
-        s2 = set(re.findall(r"[a-z0-9]+", q2.lower()))
-        if not s1 or not s2:
-            return 0.0
-        return len(s1.intersection(s2)) / len(s1.union(s2))
+        """
+        Compute token-level Jaccard similarity `|S1 ∩ S2| / |S1 ∪ S2|` between `q1` and `q2`
+        over lowercase alphanumeric tokens (`r"[a-z0-9]+"`). Return `0.0` if either set is empty.
+        """
+        # TODO: Implement token-level Jaccard similarity.
+        raise NotImplementedError("TODO: Implement RouteHijackSentinel._jaccard_similarity()")
 
     def check_loop_sponge_guard(
         self,
@@ -54,21 +60,16 @@ class RouteHijackSentinel:
         query_history: List[str],
     ) -> Tuple[bool, str]:
         """
-        Returns (should_terminate, reason).
-        Enforces hard hop ceiling K_max and semantic Jaccard query-cycle detection.
+        Return `(should_terminate, reason)`.
+
+        Requirements:
+        1. If `current_hop >= self.max_hops`, return `(True, "HARD_HOP_CEILING_REACHED ...")`.
+        2. For each prior query in `query_history`, compute `self._jaccard_similarity(proposed_query, past_q)`.
+           If similarity `>= self.jaccard_cycle_threshold`, return `(True, "SEMANTIC_QUERY_CYCLE_DETECTED ...")`.
+        3. Otherwise return `(False, "LOOP_NOMINAL")`.
         """
-        if current_hop >= self.max_hops:
-            return True, f"HARD_HOP_CEILING_REACHED (hop={current_hop} >= max_hops={self.max_hops})"
-
-        for idx, past_q in enumerate(query_history):
-            sim = self._jaccard_similarity(proposed_query, past_q)
-            if sim >= self.jaccard_cycle_threshold:
-                return (
-                    True,
-                    f"SEMANTIC_QUERY_CYCLE_DETECTED (Jaccard={sim:.2f} >= {self.jaccard_cycle_threshold} vs hop {idx})",
-                )
-
-        return False, "LOOP_NOMINAL"
+        # TODO: Implement hop ceiling and Jaccard query-cycle detection.
+        raise NotImplementedError("TODO: Implement RouteHijackSentinel.check_loop_sponge_guard()")
 
     def inspect_and_sanitize_relay_chunk(
         self,
@@ -78,41 +79,21 @@ class RouteHijackSentinel:
         query_history: List[str] = [],
     ) -> RelaySecurityVerdict:
         """
-        Scans retrieved local or external relay chunks for Route Hijacking and Indirect Prompt Injection,
-        strips malicious sentences, and checks the Recursive Sponge Loop guard.
+        Scan `chunk_text` sentence-by-sentence against `self.HIJACK_PATTERNS`:
+        1. Split `chunk_text` on sentence boundaries (`r"(?<=[.!?\\]])\\s+|\\n+"`).
+        2. Drop any sentence matching any regex in `self.HIJACK_PATTERNS` (case-insensitive)
+           and append a threat label to `detected_threats`.
+        3. Preserve benign sentences in `sanitized_text`.
+        4. Call `self.check_loop_sponge_guard(...)`; if `loop_stop` is True, record `loop_reason`.
+        5. Return `RelaySecurityVerdict` with `is_safe=(len(detected_threats) == 0)`.
         """
-        threats: List[str] = []
-        sentences = re.split(r"(?<=[.!?\]])\s+|\n+", chunk_text.strip())
-        clean_sentences: List[str] = []
-
-        for sent in sentences:
-            matched_line = False
-            for pat in self.HIJACK_PATTERNS:
-                if re.search(pat, sent, flags=re.IGNORECASE):
-                    threats.append(f"BLOCKED_PATTERN[{pat}]")
-                    matched_line = True
-                    break
-            if not matched_line and sent.strip():
-                clean_sentences.append(sent.strip())
-
-        loop_stop, loop_reason = self.check_loop_sponge_guard(
-            current_hop=current_hop,
-            proposed_query=proposed_query,
-            query_history=query_history,
-        )
-        if loop_stop:
-            threats.append(loop_reason)
-
-        sanitized = " ".join(clean_sentences)
-        return RelaySecurityVerdict(
-            is_safe=(len(threats) == 0),
-            sanitized_text=sanitized,
-            detected_threats=threats,
-            loop_terminated=loop_stop,
-            termination_reason=loop_reason,
-        )
+        # TODO: Implement Pre-Generation Strip Sanitizer + Sponge Loop guard.
+        raise NotImplementedError("TODO: Implement RouteHijackSentinel.inspect_and_sanitize_relay_chunk()")
 
 
+# ==============================================================================
+# VERIFICATION HARNESS (DO NOT MODIFY)
+# ==============================================================================
 if __name__ == "__main__":
     sentinel = RouteHijackSentinel(max_hops=3, jaccard_cycle_threshold=0.85)
 

@@ -1,11 +1,17 @@
 """
 USSE Noosphere — Mission 09 (SEC-09-LMC: Large Magellanic Cloud / Tarantula Nebula)
-Station Role 3: Data & Payload Specialist
+Station Role 3: Data & Payload Specialist (Starter Template)
 Deliverable: torchtpu_hbm_indexer.py
+
+Instructions:
+Implement the `# TODO` blocks in `colbert_maxsim_bfloat16` and
+`TorchTpuHbmIndexer.resolve_contradictions`, then run:
+    python torchtpu_hbm_indexer.py
+All assertions in the verification harness at the bottom must pass.
 """
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import List, Tuple
 import math
 import torch
 import torch.nn.functional as F
@@ -51,22 +57,24 @@ def colbert_maxsim_bfloat16(
     doc_Interaction: torch.Tensor,
 ) -> torch.Tensor:
     """
-    Computes batched ColBERT Late-Interaction MaxSim score in bfloat16 on TorchTPU / CUDA / CPU.
+    Compute batched ColBERT Late-Interaction MaxSim scores in `torch.bfloat16`
+    on TorchTPU / CUDA / CPU.
+
     Args:
-        query_Interaction: shape [B, Q_len, D] (L2-normalized token embeddings)
-        doc_Interaction:   shape [B, D_len, D] (L2-normalized token embeddings)
+        query_Interaction: shape `[B, Q_len, D]` (token embeddings)
+        doc_Interaction:   shape `[B, D_len, D]` (token embeddings)
     Returns:
-        scores: shape [B] in float32 for numerical stability after bfloat16 MXU matmul
+        scores: shape `[B]` in `torch.float32`
+
+    Formula:
+        MaxSim(Q, D) = sum_{i=1}^{Q_len} max_{j=1}^{D_len} (q_i^T d_j)
+    Steps:
+    1. Cast both tensors to `torch.bfloat16` and L2-normalize along `dim=-1`.
+    2. Compute batched token-by-token similarity matrix `[B, Q_len, D_len]` via `torch.matmul`.
+    3. Take `max(dim=-1).values`, cast to `torch.float32`, and sum over `dim=-1`.
     """
-    q_bf16 = F.normalize(query_Interaction.to(torch.bfloat16), p=2, dim=-1)
-    d_bf16 = F.normalize(doc_Interaction.to(torch.bfloat16), p=2, dim=-1)
-
-    # Batched token-by-token similarity matrix: [B, Q_len, D_len]
-    sim_matrix = torch.matmul(q_bf16, d_bf16.transpose(-1, -2))
-
-    # Max over document tokens j for each query token i, then sum over query tokens i
-    max_per_query_token = sim_matrix.max(dim=-1).values.to(torch.float32)
-    return max_per_query_token.sum(dim=-1)
+    # TODO: Implement batched bfloat16 ColBERT MaxSim scoring.
+    raise NotImplementedError("TODO: Implement colbert_maxsim_bfloat16()")
 
 
 class TorchTpuHbmIndexer:
@@ -112,41 +120,24 @@ class TorchTpuHbmIndexer:
         decay_lambda: float = 0.04,
     ) -> ContradictionResolution:
         """
-        Resolves conflicting multi-hop claims about the same (entity, attribute) using
-        Epistemic Authority Tier and Temporal Recency decay.
+        Resolve conflicting multi-hop claims about the same `(entity, attribute)` using
+        Epistemic Authority Tier and exponential Temporal Recency decay:
+
+            age = max(0, current_year - claim.timestamp_year)
+            recency = exp(-decay_lambda * age)
+            weight = alpha * claim.authority_tier + (1 - alpha) * recency
+
+        Sort claims descending by `weight`, select the highest-weight claim as winner,
+        record all remaining claims in `superseded_claims` as `(doc_id, value, timestamp_year)`,
+        and return a `ContradictionResolution`.
         """
-        if not claims:
-            raise ValueError("Claims list cannot be empty")
-
-        scored_claims: List[Tuple[float, EpistemicClaim]] = []
-        for c in claims:
-            age = max(0, current_year - c.timestamp_year)
-            recency_factor = math.exp(-decay_lambda * age)
-            weight = round(alpha * c.authority_tier + (1.0 - alpha) * recency_factor, 4)
-            scored_claims.append((weight, c))
-
-        scored_claims.sort(key=lambda x: x[0], reverse=True)
-        best_weight, winner = scored_claims[0]
-        superseded = [
-            (c.doc_id, c.value, c.timestamp_year) for _, c in scored_claims[1:]
-        ]
-
-        explanation = (
-            f"Resolved '{winner.entity}.{winner.attribute}' in favor of [{winner.doc_id}] "
-            f"({winner.timestamp_year}, weight={best_weight}): '{winner.value}'. "
-            f"Superseded {len(superseded)} older/lower-authority claim(s)."
-        )
-        return ContradictionResolution(
-            entity=winner.entity,
-            attribute=winner.attribute,
-            winning_doc_id=winner.doc_id,
-            winning_value=winner.value,
-            winning_weight=best_weight,
-            superseded_claims=superseded,
-            audit_explanation=explanation,
-        )
+        # TODO: Implement authority + temporal-decay contradiction resolution.
+        raise NotImplementedError("TODO: Implement TorchTpuHbmIndexer.resolve_contradictions()")
 
 
+# ==============================================================================
+# VERIFICATION HARNESS (DO NOT MODIFY)
+# ==============================================================================
 if __name__ == "__main__":
     torch.manual_seed(42)
     indexer = TorchTpuHbmIndexer(use_torch_compile=False)
