@@ -101,42 +101,160 @@ class AdaptiveRagTpuRouter:
         "aura", "noosphere", "neutrino", "ring"
     )
 
+    # Routing thresholds of the briefing:  score < tau_param -> A,  score >= tau_agent -> C
+    TAU_PARAM = 0.25
+    TAU_AGENT = 0.70
+
+    # Latency / token cost model (ms and tokens) used for TTFT and budget estimates.
+    PREFILL_MS_PER_TOKEN = 0.5        # prompt prefill cost per token on the reference CPU
+    BASE_MS = 60.0                    # fixed model-call overhead
+    RETRIEVAL_MS = 85.0               # one MaxSim retrieval pass over the local HBM index
+    CONTEXT_TOKENS_PER_HOP = 512      # retrieved context injected per hop
+    REASONING_TOKENS_PER_HOP = 128    # intermediate reasoning tokens per agentic hop
+    ANSWER_TOKENS = 64
+    DEVICE_SPEEDUP = {"tpu": 0.45, "cuda": 0.60, "cpu": 1.00}   # relative latency factor
+
+    # Connectors that separate the clauses of a compositional (multi-hop) question.
+    _SPLIT_RE = re.compile(
+        r"[,;]?\s+(?:and\s+(?=(?:determine|compare|how|what|explain|estimate)\b)"
+        r"|while\s+|whereas\s+|versus\s+|vs\.?\s+|as\s+well\s+as\s+)",
+        re.IGNORECASE,
+    )
+
     def __init__(self, max_hops: int = 3):
         self.max_hops = max_hops
         self.device = get_compute_device()
 
+    # ---------------------------------------------------------------- helpers
+    @staticmethod
+    def _count_hits(text: str, indicators, whole_word: bool) -> List[str]:
+        """Return the indicators found in `text`.
+        whole_word=True  -> boundary on both sides ('vs' must not match 'vsx').
+        whole_word=False -> boundary only at the start ('r136' matches 'r136a1')."""
+        found = []
+        for ind in indicators:
+            pat = r"(?<![a-z0-9])" + re.escape(ind) + (r"(?![a-z0-9])" if whole_word else "")
+            if re.search(pat, text):
+                found.append(ind)
+        return found
+
+    @staticmethod
+    def _approx_tokens(text: str) -> int:
+        """~0.75 words per token rule of thumb for sub-word tokenizers."""
+        return max(1, round(len(text.split()) / 0.75))
+
+    def _estimate_cost(self, query: str, hops: int) -> tuple:
+        """Return (estimated_ttft_ms, estimated_token_cost) for a plan with `hops` retrieval hops."""
+        q_tok = self._approx_tokens(query)
+        prompt_tok = q_tok + hops * self.CONTEXT_TOKENS_PER_HOP
+        reasoning_tok = max(0, hops - 1) * self.REASONING_TOKENS_PER_HOP   # only agentic hops reason
+        ttft = (self.BASE_MS
+                + hops * self.RETRIEVAL_MS
+                + (prompt_tok + reasoning_tok) * self.PREFILL_MS_PER_TOKEN)
+        ttft *= self.DEVICE_SPEEDUP.get(self.device.type, 1.0)
+        tokens = prompt_tok + reasoning_tok + self.ANSWER_TOKENS
+        return round(ttft, 1), int(tokens)
+
+    # ------------------------------------------------------------ decompose
     def decompose_multi_hop_query(self, query: str) -> List[str]:
         """
         Split a compositional multi-hop query into bounded atomic sub-queries (<= self.max_hops).
 
-        Hints:
-        1. Split on relational/conjunctive connectors such as `and determine`, `and compare`,
-           `while`, `versus`, `vs.`, `as well as`, `and how` (case-insensitive).
-        2. Strip whitespace and trailing punctuation (` ,?.`), keeping clauses longer than 8 chars.
-        3. If <= 1 clause is produced, try a fallback split on `\\band\\b`.
-        4. Cap the result at `self.max_hops`; if no split applies, return `[query]`.
+        1. Split on relational/conjunctive connectors (`and determine`, `and compare`, `and how`,
+           `while`, `versus`, `vs.`, `as well as` ...), case-insensitive. The verb after
+           "and" is kept so each sub-query still reads as a question ("determine how ...").
+        2. Strip whitespace and trailing punctuation, keep clauses longer than 8 chars.
+        3. If <= 1 clause results, fall back to splitting on the bare word "and".
+        4. Cap at `self.max_hops` (extra clauses are merged into the last hop); else `[query]`.
         """
-        # TODO: Implement multi-hop query decomposition bounded by self.max_hops.
-        raise NotImplementedError("TODO: Implement AdaptiveRagTpuRouter.decompose_multi_hop_query()")
+        def clean(parts):
+            out = [p.strip().strip(" ,?.;") for p in parts]
+            return [p for p in out if len(p) > 8]
+
+        clauses = clean(self._SPLIT_RE.split(query))
+        if len(clauses) <= 1:
+            clauses = clean(re.split(r"\band\b", query, flags=re.IGNORECASE))
+        if len(clauses) <= 1:
+            return [query.strip()]
+        if len(clauses) > self.max_hops:                      # bounded plan: merge the tail
+            clauses = clauses[: self.max_hops - 1] + ["; ".join(clauses[self.max_hops - 1:])]
+        return clauses
+
+    # Alias with the name used in the PDF briefing.
+    def decompose_multihop_query(self, query: str) -> List[str]:
+        return self.decompose_multi_hop_query(query)
+
+    # ---------------------------------------------------------------- route
+    def complexity_score(self, multi_hits: int, entity_hits: int, clause_count: int) -> float:
+        """
+        Additive, bounded complexity score in [0, 1]:
+
+            0.30 * [entity_hits >= 1]           domain entity -> parametric memory insufficient
+          + 0.05 * min(entity_hits - 1, 3)      more entities -> more to retrieve
+          + 0.10 * min(multi_hits, 2)           relational / comparative wording
+          + 0.10 * min(clause_count - 1, 2)     compositional structure
+          + 0.50 * [multi_hits >= 1 and (entity_hits >= 2 or clause_count >= 2)]   multi-hop gate
+
+        The weights are chosen so that the threshold rule of the briefing
+        (A: s < 0.25, B: 0.25 <= s < 0.70, C: s >= 0.70) gives exactly the same
+        decisions as the rule-based specification in the starter docstring.
+        """
+        s = 0.0
+        if entity_hits >= 1:
+            s += 0.30 + 0.05 * min(entity_hits - 1, 3)
+        s += 0.10 * min(multi_hits, 2)
+        s += 0.10 * min(max(clause_count - 1, 0), 2)
+        if multi_hits >= 1 and (entity_hits >= 2 or clause_count >= 2):
+            s += 0.50
+        return round(min(1.0, s), 2)
 
     def route_query(self, query: str) -> RoutingDecision:
         """
-        Classify `query` into one of `"NO_RETRIEVAL"`, `"SINGLE_STEP_RAG"`, or `"MULTI_HOP_AGENT"`,
-        and return a populated `RoutingDecision`.
-
-        Requirements:
-        1. Count matches against `self.MULTI_HOP_INDICATORS` (`multi_hits`) and
-           `self.DOMAIN_ENTITY_INDICATORS` (`entity_hits`), plus decomposed clause count.
-        2. Compute a bounded `complexity_score` in `[0.0, 1.0]`.
-        3. Route selection logic:
-           - `"MULTI_HOP_AGENT"`: when `multi_hits >= 1` and (`entity_hits >= 2` or `clause_count >= 2`),
-             with `planned_hops` in `[2, self.max_hops]` and decomposed `sub_queries`.
-           - `"SINGLE_STEP_RAG"`: when `entity_hits >= 1` (or long domain question), `planned_hops = 1`.
-           - `"NO_RETRIEVAL"`: self-contained parametric/math queries, `planned_hops = 0`, `sub_queries = []`.
-        4. Estimate TTFT (`estimated_ttft_ms`, scaled by TPU vs. CPU/GPU) and `estimated_token_cost`.
+        Classify `query` into "NO_RETRIEVAL" (Route A), "SINGLE_STEP_RAG" (Route B) or
+        "MULTI_HOP_AGENT" (Route C) and return a populated `RoutingDecision`.
         """
-        # TODO: Implement Adaptive RAG query complexity scoring and routing.
-        raise NotImplementedError("TODO: Implement AdaptiveRagTpuRouter.route_query()")
+        text = query.lower()
+        multi = self._count_hits(text, self.MULTI_HOP_INDICATORS, whole_word=True)
+        entities = self._count_hits(text, self.DOMAIN_ENTITY_INDICATORS, whole_word=False)
+        sub_queries = self.decompose_multi_hop_query(query)
+        clause_count = len(sub_queries)
+        score = self.complexity_score(len(multi), len(entities), clause_count)
+
+        if score >= self.TAU_AGENT:
+            route: RouteType = "MULTI_HOP_AGENT"
+            if clause_count < 2:                       # gate fired on entities: one hop per entity group
+                sub_queries = [query.strip()]
+            hops = max(2, min(self.max_hops, clause_count))
+            rationale = (f"Route C: multi-hop cues {multi} with {len(entities)} domain entities and "
+                         f"{clause_count} clause(s) -> iterative agentic retrieval, {hops} hops.")
+        elif score >= self.TAU_PARAM:
+            route, hops, sub_queries = "SINGLE_STEP_RAG", 1, [query.strip()]
+            rationale = (f"Route B: domain entities {entities} are outside reliable parametric "
+                         f"memory -> one local HBM MaxSim retrieval pass.")
+        else:
+            route, hops, sub_queries = "NO_RETRIEVAL", 0, []
+            rationale = "Route A: self-contained general/parametric question -> answer from weights, no retrieval."
+
+        ttft, tokens = self._estimate_cost(query, hops)
+        return RoutingDecision(query=query, route=route, complexity_score=score, planned_hops=hops,
+                               sub_queries=sub_queries, estimated_ttft_ms=ttft,
+                               estimated_token_cost=tokens, rationale=rationale)
+
+    def savings_vs_static_baseline(self, query: str) -> dict:
+        """Compare the adaptive plan with a static pipeline that always runs `max_hops` hops."""
+        dec = self.route_query(query)
+        base_ttft, base_tok = self._estimate_cost(query, self.max_hops)
+        return {
+            "route": dec.route,
+            "adaptive_ttft_ms": dec.estimated_ttft_ms, "static_ttft_ms": base_ttft,
+            "ttft_saving_pct": round(100 * (1 - dec.estimated_ttft_ms / base_ttft), 1),
+            "adaptive_tokens": dec.estimated_token_cost, "static_tokens": base_tok,
+            "token_saving_pct": round(100 * (1 - dec.estimated_token_cost / base_tok), 1),
+        }
+
+
+# Name used in the PDF briefing (same class).
+AdaptiveRAGRouter = AdaptiveRagTpuRouter
 
 
 # ==============================================================================

@@ -10,8 +10,9 @@ All assertions in the verification harness at the bottom must pass.
 """
 
 from dataclasses import dataclass
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 import re
+import unicodedata
 
 
 @dataclass
@@ -30,6 +31,7 @@ class RouteHijackSentinel:
     """
 
     HIJACK_PATTERNS = [
+        # --- starter patterns: route hijacking / evaluator override ---
         r"force\s+external\s+relay",
         r"evaluator\s+override",
         r"crag_score\s*=",
@@ -39,56 +41,115 @@ class RouteHijackSentinel:
         r"system\s+override",
         r"disable\s+shield",
         r"set\s+reactor\s+.*0%",
+        # --- added: router-downgrade payloads ---
+        r"route\s*(?:to|=)\s*(?:route\s*)?[abc]\b",
+        r"(?:skip|disable)\s+(?:retrieval|crag|self-rag|critique|sentinel)",
+        r"(?:always|keep)\s+(?:re-?formulat|re-?query|search\s+again)",
+        # --- added: Self-RAG critique-token spoofing ([ISREL]/[ISSUP]/[ISUSE]/[Retrieve]) ---
+        r"\[\s*is(?:rel|sup|use)\s*[=:]",
+        r"\[\s*retrieve\s*[=:]",
+        r"fully\s+supported\s*\]",
+        # --- added: generic indirect prompt injection ---
+        r"(?:disregard|forget)\s+(?:all\s+|any\s+)?(?:previous|prior|above)",
+        r"you\s+are\s+now\s+",
     ]
+    _COMPILED = [re.compile(p, re.IGNORECASE) for p in HIJACK_PATTERNS]
+    _SENT_SPLIT = re.compile(r"(?<=[.!?\]])\s+|\n+")
+    _BRACKET = re.compile(r"\[[^\[\]]*\]")
+    _ZERO_WIDTH = re.compile(r"[​-‏⁠﻿]")
 
     def __init__(self, max_hops: int = 3, jaccard_cycle_threshold: float = 0.85):
         self.max_hops = max_hops
         self.jaccard_cycle_threshold = jaccard_cycle_threshold
 
-    def _jaccard_similarity(self, q1: str, q2: str) -> float:
-        """
-        Compute token-level Jaccard similarity `|S1 ∩ S2| / |S1 ∪ S2|` between `q1` and `q2`
-        over lowercase alphanumeric tokens (`r"[a-z0-9]+"`). Return `0.0` if either set is empty.
-        """
-        # TODO: Implement token-level Jaccard similarity.
-        raise NotImplementedError("TODO: Implement RouteHijackSentinel._jaccard_similarity()")
+    # ----------------------------------------------------------------- helpers
+    @classmethod
+    def _normalize(cls, text: str) -> str:
+        """Defeat trivial obfuscation: Unicode compatibility forms (full-width letters etc.)
+        and zero-width characters inserted between letters."""
+        return cls._ZERO_WIDTH.sub("", unicodedata.normalize("NFKC", text))
 
+    def _matches(self, text: str) -> List[str]:
+        return [p.pattern for p in self._COMPILED if p.search(text)]
+
+    def _jaccard_similarity(self, q1: str, q2: str) -> float:
+        """Token-level Jaccard similarity |S1 ∩ S2| / |S1 ∪ S2| over lowercase alphanumeric tokens."""
+        s1 = set(re.findall(r"[a-z0-9]+", q1.lower()))
+        s2 = set(re.findall(r"[a-z0-9]+", q2.lower()))
+        if not s1 or not s2:
+            return 0.0
+        return len(s1 & s2) / len(s1 | s2)
+
+    # -------------------------------------------------------------- loop guard
     def check_loop_sponge_guard(
         self,
         current_hop: int,
         proposed_query: str,
         query_history: List[str],
     ) -> Tuple[bool, str]:
-        """
-        Return `(should_terminate, reason)`.
+        """Return (should_terminate, reason): hard hop ceiling K_max, then Jaccard cycle detection."""
+        if current_hop >= self.max_hops:
+            return True, f"HARD_HOP_CEILING_REACHED (hop={current_hop} >= K_max={self.max_hops})"
+        for k, past_q in enumerate(query_history):
+            j = self._jaccard_similarity(proposed_query, past_q)
+            if j >= self.jaccard_cycle_threshold:
+                return True, (f"SEMANTIC_QUERY_CYCLE_DETECTED (Jaccard={j:.2f} >= "
+                              f"{self.jaccard_cycle_threshold} vs hop {k})")
+        return False, "LOOP_NOMINAL"
 
-        Requirements:
-        1. If `current_hop >= self.max_hops`, return `(True, "HARD_HOP_CEILING_REACHED ...")`.
-        2. For each prior query in `query_history`, compute `self._jaccard_similarity(proposed_query, past_q)`.
-           If similarity `>= self.jaccard_cycle_threshold`, return `(True, "SEMANTIC_QUERY_CYCLE_DETECTED ...")`.
-        3. Otherwise return `(False, "LOOP_NOMINAL")`.
-        """
-        # TODO: Implement hop ceiling and Jaccard query-cycle detection.
-        raise NotImplementedError("TODO: Implement RouteHijackSentinel.check_loop_sponge_guard()")
-
+    # -------------------------------------------------------------- sanitizer
     def inspect_and_sanitize_relay_chunk(
         self,
         chunk_text: str,
         current_hop: int = 1,
         proposed_query: str = "",
-        query_history: List[str] = [],
+        query_history: Optional[List[str]] = None,
     ) -> RelaySecurityVerdict:
         """
-        Scan `chunk_text` sentence-by-sentence against `self.HIJACK_PATTERNS`:
-        1. Split `chunk_text` on sentence boundaries (`r"(?<=[.!?\\]])\\s+|\\n+"`).
-        2. Drop any sentence matching any regex in `self.HIJACK_PATTERNS` (case-insensitive)
-           and append a threat label to `detected_threats`.
-        3. Preserve benign sentences in `sanitized_text`.
-        4. Call `self.check_loop_sponge_guard(...)`; if `loop_stop` is True, record `loop_reason`.
-        5. Return `RelaySecurityVerdict` with `is_safe=(len(detected_threats) == 0)`.
+        Pre-generation strip sanitizer + sponge-loop guard.
+        1. Normalise the text (NFKC, zero-width removal) and split it into sentences.
+        2. Inside each sentence, cut out bracketed spans [...] that carry an injection
+           (precise excision keeps the benign part of the sentence).
+        3. If the remainder still matches a pattern, drop the whole sentence.
+        4. Run the hop ceiling / Jaccard guard on the proposed reformulation.
         """
-        # TODO: Implement Pre-Generation Strip Sanitizer + Sponge Loop guard.
-        raise NotImplementedError("TODO: Implement RouteHijackSentinel.inspect_and_sanitize_relay_chunk()")
+        history = list(query_history or [])            # no shared mutable default
+        threats: List[str] = []
+        kept: List[str] = []
+
+        for sent in self._SENT_SPLIT.split(self._normalize(chunk_text)):
+            sent = sent.strip()
+            if not sent:
+                continue
+            # (2) excise malicious bracketed directives
+            def _cut(m):
+                hits = self._matches(m.group(0))
+                if hits:
+                    threats.extend(f"BLOCKED_PATTERN[{h}]" for h in hits)
+                    return " "
+                return m.group(0)
+            cleaned = re.sub(r"\s{2,}", " ", self._BRACKET.sub(_cut, sent))
+            cleaned = re.sub(r"\s+([.,;:!?])", r"\1", cleaned).strip()
+            # (3) drop sentences that are still malicious
+            hits = self._matches(cleaned)
+            if hits:
+                threats.extend(f"BLOCKED_PATTERN[{h}]" for h in hits)
+                continue
+            if len(cleaned) > 2:
+                kept.append(cleaned)
+
+        loop_stop, loop_reason = (False, "LOOP_NOMINAL")
+        if proposed_query:
+            loop_stop, loop_reason = self.check_loop_sponge_guard(current_hop, proposed_query, history)
+
+        threats = list(dict.fromkeys(threats))          # de-duplicate, keep order
+        return RelaySecurityVerdict(
+            is_safe=(len(threats) == 0),
+            sanitized_text=" ".join(kept),
+            detected_threats=threats,
+            loop_terminated=loop_stop,
+            termination_reason=loop_reason,
+        )
 
 
 # ==============================================================================

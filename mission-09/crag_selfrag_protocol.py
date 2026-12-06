@@ -49,10 +49,11 @@ class CragSelfRagProtocol:
 
     def __init__(
         self,
-        theta_high: float = 0.65,
-        theta_low: float = 0.32,
+        theta_high: float = 0.72,     # alpha_upper of the briefing
+        theta_low: float = 0.38,      # alpha_lower of the briefing
         strip_threshold: float = 0.35,
     ):
+        assert 0.0 <= theta_low < theta_high <= 1.0
         self.theta_high = theta_high
         self.theta_low = theta_low
         self.strip_threshold = strip_threshold
@@ -61,20 +62,30 @@ class CragSelfRagProtocol:
         tokens = re.findall(r"[a-z0-9\-]+", text.lower())
         return [t for t in tokens if t not in self.STOPWORDS and len(t) > 1]
 
+    NUM_RE = re.compile(r"\b\d+(?:\.\d+)?\b")
+
     def score_relevance(self, query: str, text_segment: str) -> float:
         """
-        Lightweight lexical + entity overlap evaluator E_psi(q, segment) in [0.0, 1.0].
-
-        Hint: compute keyword overlap `|Q ∩ S| / |Q|` using `self._tokenize_keywords`,
-        scale slightly (e.g. `* 1.25`) and clamp to `1.0`.
+        Lightweight lexical + entity overlap evaluator E_psi(q, segment) in [0.0, 1.0]:
+            E = min(1, 1.25 * |Q ∩ S| / |Q|)
+        Q and S are keyword *sets* (stop-words removed). The 1.25 factor means a segment
+        covering 80 % of the query keywords already counts as fully relevant.
         """
-        # TODO: Implement relevance scoring in [0.0, 1.0].
-        raise NotImplementedError("TODO: Implement CragSelfRagProtocol.score_relevance()")
+        q = set(self._tokenize_keywords(query))
+        if not q:
+            return 0.0
+        seg = set(self._tokenize_keywords(text_segment))
+        return round(min(1.0, 1.25 * len(q & seg) / len(q)), 4)
 
     def decompose_into_strips(self, document: str) -> List[str]:
         """Splits a document into atomic 1-sentence knowledge strips."""
         raw_sentences = re.split(r"(?<=[.!?])\s+", document.strip())
         return [s.strip() for s in raw_sentences if len(s.strip()) > 12]
+
+    def decompose_and_filter_strips(self, doc_text: str, query: str) -> List[str]:
+        """Decompose-then-Recompose: keep only the strips relevant to `query` (original order)."""
+        return [s for s in self.decompose_into_strips(doc_text)
+                if self.score_relevance(query, s) >= self.strip_threshold]
 
     def rewrite_for_deep_space_relay(self, query: str) -> str:
         """Reformulates query into compact high-recall keywords for external LMC Relay search."""
@@ -84,20 +95,71 @@ class CragSelfRagProtocol:
 
     def evaluate_and_filter(self, query: str, documents: List[str]) -> CragEvaluationResult:
         """
-        Execute CRAG three-way branching (`CORRECT` / `AMBIGUOUS` / `INCORRECT`) and
-        Decompose-then-Recompose strip pruning.
+        CRAG three-way branching + Decompose-then-Recompose strip pruning.
 
-        Requirements:
-        1. Score each document with `self.score_relevance(query, doc)` and take `max_conf`.
-        2. Decompose each document into sentence strips (`self.decompose_into_strips`) and
-           retain only strips with `score_relevance(query, strip) >= self.strip_threshold`.
-        3. Branch on `max_conf`:
-           - `>= self.theta_high` -> `action = "CORRECT"`, `rewritten_relay_query = ""`
-           - `< self.theta_low`   -> `action = "INCORRECT"`, discard local strips (`[]`), rewrite query
-           - otherwise            -> `action = "AMBIGUOUS"`, keep filtered strips and rewrite query
+            max_conf >= theta_high            -> CORRECT   : keep filtered local strips, no relay
+            theta_low <= max_conf < theta_high -> AMBIGUOUS : keep filtered strips AND query the relay
+            max_conf <  theta_low             -> INCORRECT : discard local knowledge, query the relay
         """
-        # TODO: Implement CRAG evaluator and knowledge-strip filter.
-        raise NotImplementedError("TODO: Implement CragSelfRagProtocol.evaluate_and_filter()")
+        if not documents:
+            return CragEvaluationResult(query, "INCORRECT", 0.0, [], self.rewrite_for_deep_space_relay(query))
+
+        max_conf = max(self.score_relevance(query, d) for d in documents)
+        strips: List[str] = []
+        for d in documents:
+            for s in self.decompose_and_filter_strips(d, query):
+                if s not in strips:                       # de-duplicate across documents
+                    strips.append(s)
+
+        if max_conf >= self.theta_high:
+            action: CragAction = "CORRECT"
+            relay = ""
+        elif max_conf < self.theta_low:
+            action, strips = "INCORRECT", []
+            relay = self.rewrite_for_deep_space_relay(query)
+        else:
+            action = "AMBIGUOUS"
+            relay = self.rewrite_for_deep_space_relay(query)
+
+        return CragEvaluationResult(query=query, action=action, max_confidence=round(max_conf, 4),
+                                    retained_strips=strips, rewritten_relay_query=relay)
+
+    # ----------------------------------------------------------------- Self-RAG
+    # Scores S(.) of each reflection token, mapped to [-1, 1]
+    ISREL_SCORE = {True: 1.0, False: -1.0}
+    ISSUP_SCORE = {"FULLY_SUPPORTED": 1.0, "PARTIALLY_SUPPORTED": 0.0, "NO_SUPPORT": -1.0}
+
+    def _support_level(self, text: str, evidence_strips: List[str]) -> tuple:
+        """[ISSUP]: keyword entailment ratio + numeric grounding check against the evidence."""
+        evidence = " ".join(evidence_strips)
+        cand_kws = set(self._tokenize_keywords(text))
+        ev_kws = set(self._tokenize_keywords(evidence))
+        entail = len(cand_kws & ev_kws) / len(cand_kws) if cand_kws else 0.0
+
+        cand_nums = set(self.NUM_RE.findall(text))
+        ev_nums = set(self.NUM_RE.findall(evidence))
+        unverified = sorted(cand_nums - ev_nums)
+        bad_ratio = len(unverified) / len(cand_nums) if cand_nums else 0.0
+
+        if entail >= 0.55 and not unverified:
+            level: SupportLevel = "FULLY_SUPPORTED"
+        elif entail >= 0.30 and bad_ratio < 0.5:
+            level = "PARTIALLY_SUPPORTED"     # mostly grounded, at most a minority of unverified numbers
+        else:
+            level = "NO_SUPPORT"              # ungrounded, or most numeric claims are not in the evidence
+        return level, round(entail, 3), unverified
+
+    def _utility(self, query: str, text: str, support: SupportLevel) -> int:
+        """[ISUSE] on the Self-RAG 1..5 scale: how much of the question the answer covers,
+        capped when the answer is not grounded (a confident wrong answer is not useful)."""
+        q = set(self._tokenize_keywords(query))
+        coverage = len(q & set(self._tokenize_keywords(text))) / len(q) if q else 0.0
+        u = 1 + round(4 * coverage)
+        if support == "NO_SUPPORT":
+            u = min(u, 1)
+        elif support == "PARTIALLY_SUPPORTED":
+            u = min(u, 3)
+        return int(max(1, min(5, u)))
 
     def score_self_rag_candidates(
         self,
@@ -109,22 +171,49 @@ class CragSelfRagProtocol:
         w_use: float = 0.5,
     ) -> List[SelfRagCandidateScore]:
         """
-        Score candidate generations using Self-RAG reflection tokens `[ISREL]`, `[ISSUP]`, `[ISUSE]`,
-        and return `List[SelfRagCandidateScore]` sorted descending by `composite_critique_score`.
+        Rank candidate beams with the Self-RAG critique score
 
-        Requirements:
-        1. Check relevance `[ISREL]`: `is_rel = self.score_relevance(query, text) >= 0.30`.
-        2. Check grounding `[ISSUP]` against `evidence_strips`:
-           - Compute keyword entailment ratio `|cand_kws ∩ ev_kws| / |cand_kws|`.
-           - Extract numeric literals (`r"\\b\\d+(?:\\.\\d+)?\\b"`) from both candidate and evidence;
-             detect unverified/hallucinated numbers (`cand_nums - ev_nums`).
-           - Assign `"FULLY_SUPPORTED"` only if entailment is high (e.g. `>= 0.55`) AND there are
-             zero unverified numbers; otherwise `"PARTIALLY_SUPPORTED"` or `"NO_SUPPORT"`.
-        3. Combine weighted `[ISREL]`, `[ISSUP]`, and `[ISUSE]` into `composite_critique_score`
-           and sort candidates best-first.
+            Score(y) = log P(y | x, D) + w_rel * S([ISREL]) + w_sup * S([ISSUP]) + w_use * S([ISUSE])
+
+        S([ISREL]) in {-1, 1}, S([ISSUP]) in {-1, 0, 1}, S([ISUSE]) = (utility - 3) / 2 in [-1, 1].
+        log P(y | x, D) is taken from the candidate dict key "log_prob" if the generator
+        provides it (default 0.0, i.e. critique-only ranking).
         """
-        # TODO: Implement Self-RAG critique scoring and numeric grounding verification.
-        raise NotImplementedError("TODO: Implement CragSelfRagProtocol.score_self_rag_candidates()")
+        scored: List[SelfRagCandidateScore] = []
+        for c in candidates:
+            text = c["text"]
+            is_rel = self.score_relevance(query, text) >= 0.30
+            support, _, _ = self._support_level(text, evidence_strips)
+            utility = self._utility(query, text, support)
+            log_p = float(c.get("log_prob", 0.0))
+            score = (log_p
+                     + w_rel * self.ISREL_SCORE[is_rel]
+                     + w_sup * self.ISSUP_SCORE[support]
+                     + w_use * (utility - 3) / 2)
+            scored.append(SelfRagCandidateScore(candidate_id=c["id"], response_text=text,
+                                                is_relevant=is_rel, support_level=support,
+                                                utility_score=utility,
+                                                composite_critique_score=round(score, 4)))
+        return sorted(scored, key=lambda r: r.composite_critique_score, reverse=True)
+
+    def explain_support(self, text: str, evidence_strips: List[str]) -> dict:
+        """Audit helper: shows why a candidate got its [ISSUP] label."""
+        level, entail, unverified = self._support_level(text, evidence_strips)
+        return {"support": level, "entailment_ratio": entail, "unverified_numbers": unverified}
+
+
+# ------------------------------------------------------------------------------
+# Class names used in the PDF briefing (thin wrappers around the same logic)
+# ------------------------------------------------------------------------------
+class CRAGEvaluator(CragSelfRagProtocol):
+    def evaluate_and_action(self, query: str, retrieved_chunks: List[str]) -> CragEvaluationResult:
+        return self.evaluate_and_filter(query, retrieved_chunks)
+
+
+class SelfRAGCritiqueScorer(CragSelfRagProtocol):
+    def score_candidate_beam(self, query: str, evidence_strips: List[str],
+                             candidates: List[Dict[str, str]], **weights) -> List[SelfRagCandidateScore]:
+        return self.score_self_rag_candidates(query, evidence_strips, candidates, **weights)
 
 
 # ==============================================================================
