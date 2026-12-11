@@ -12,6 +12,7 @@
 | `04_dialogic_engine.py` | Core Architect | Runnable engine: Socratic state loop + Galilean 3-agent debate via Claude / ChatGPT / Gemini |
 | `05_Execution_Transcript.txt` | All | Full dialogue transcript produced by the engine |
 | `05_execution_trace.json` | All | Machine-readable trace of every state transition / debate turn |
+| `mission-01-doc.md` / `mission-01-doc.pdf` | All | Compiled squadron documentation (all parts in one document) |
 
 ## Run it (VS Code + Antigravity)
 
