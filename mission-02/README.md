@@ -12,9 +12,11 @@
 | `02_FST_and_Noisy_Protocol.md` | Communications & Protocol Officer | `FSTDialogueManager` (5 states, slot memory, regex rules) + Noisy Channel Protocol |
 | `03_Entropy_Hazard_Audit.md` | Security & Ethics Sentinel | 5 FST stress tests with documented breakage + Shannon entropy & hazard analysis |
 | `03_stress_test_log.md` | Security & Ethics Sentinel | Full stress-test output (generated) |
+| `website_fst_success.png`, `website_fst_sirius_b.png` | Security & Ethics Sentinel | Screenshots of the course website's FST workbench test (audit §1.3) |
 | `04_fst_noisy_simulator.py` | Systems Architect | FST class, noisy channel, 10-turn simulator, probe, stress tests, entropy metrics |
 | `05_Noisy_Interrogation_Transcript.md` | All | 10-turn noisy conversation transcripts, FST state traces, channel metrics (generated) |
 | `05_noisy_trace.json` | All | Machine-readable trace of both runs (generated) |
+| `mission-02-doc.md` / `mission-02-doc.pdf` | All | Compiled squadron documentation (all parts in one document) |
 
 ## Run it
 
