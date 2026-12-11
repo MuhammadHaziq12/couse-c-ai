@@ -1,41 +1,35 @@
-# Mission 02: FST Dialogue Systems, Lovelace's Objection & Noisy Channels
+# Mission 02 — FST Dialogue Systems, Lovelace's Objection & Noisy Channels (Squad Solution)
 
-**Starship Operational Unit:** USSE Noosphere Bridge Crew  
-**Course:** Conversational AI — Winter Semester 2026/27  
-**IDE & Tools Standard:** Visual Studio Code + Antigravity (`agy`) | Modern LLMs (Gemini, ChatGPT, Claude)  
-**Instructor Reference Repository:** [https://github.com/Unisvet/couse-c-ai](https://github.com/Unisvet/couse-c-ai)  
+**Squad:** Muhammad Haziq  **Course:** Conversational AI — WS 2026/27  
+**Waypoint:** Sirius Binary System (SEC-02-CMA) — AURA Subsystem 02
 
----
+## Deliverables
 
-## Mission Folder Structure & Role Deliverables
+| File | Station | Content |
+|---|---|---|
+| `01_Lovelace_Inquiry_Brief.md` | Data & Payload Specialist | Lovelace & Turing objections, 5-question Anti-Turing protocol, answer key, LLM evaluation |
+| `01_anti_turing_responses.md` | Data & Payload Specialist | Verbatim LLM responses to the 5 questions (generated) |
+| `02_FST_and_Noisy_Protocol.md` | Communications & Protocol Officer | `FSTDialogueManager` (5 states, slot memory, regex rules) + Noisy Channel Protocol |
+| `03_Entropy_Hazard_Audit.md` | Security & Ethics Sentinel | 5 FST stress tests with documented breakage + Shannon entropy & hazard analysis |
+| `03_stress_test_log.md` | Security & Ethics Sentinel | Full stress-test output (generated) |
+| `04_fst_noisy_simulator.py` | Systems Architect | FST class, noisy channel, 10-turn simulator, probe, stress tests, entropy metrics |
+| `05_Noisy_Interrogation_Transcript.md` | All | 10-turn noisy conversation transcripts, FST state traces, channel metrics (generated) |
+| `05_noisy_trace.json` | All | Machine-readable trace of both runs (generated) |
 
-This repository folder contains the starter assets and templates for **Mission 2**.
+## Run it
 
+No packages to install: the script uses only the Python standard library (Python 3.9+).
+
+```bash
+cd mission-02
+python 04_fst_noisy_simulator.py --provider gemini     # key in GEMINI_API_KEY or .env
+python 04_fst_noisy_simulator.py --provider mock       # offline test (scripted pilot, no probe)
+python 04_fst_noisy_simulator.py --stress-only         # only the deterministic FST stress tests
 ```
-mission-02/
-├── README.md                              <- Mission overview & squad sign-off status
-├── ps02_briefing.md                        <- Full mission specification & problem statement
-├── ps02_starter.ipynb                      <- Starter Jupyter notebook for VS Code + Antigravity
-├── 01_Lovelace_Inquiry_Brief_template.md   <- Deliverable template (Historical Archivist)
-├── 02_FST_and_Noisy_Protocol_template.md   <- Deliverable template (Protocol Specialist)
-├── 03_Entropy_Hazard_Audit_template.md     <- Deliverable template (Ethical Navigator)
-└── 04_fst_noisy_simulator_starter.py      <- Starter Python script (Core Architect)
-```
 
----
+## Squad Station Authorization
 
-## Station Role Deliverables Checklist
-
-Before transmitting your team's repository link on the course website submission portal, complete all deliverables and record digital sign-offs from all four station officers:
-
-- [ ] **Historical Archivist (`01_Lovelace_Inquiry_Brief.md`):** 5-question Anti-Turing interrogation protocol & modern LLM evaluation against Lovelace's objection.
-- [ ] **Protocol Specialist (`02_FST_and_Noisy_Protocol.md`):** `FSTDialogueManager` class implementation (5 required states & slot memory) + Noisy Channel Protocol (7-word limit + noise tokens).
-- [ ] **Ethical Navigator (`03_Entropy_Hazard_Audit.md`):** FST stress tests documenting state breakage + Shannon information entropy & hazard audit under noise.
-- [ ] **Core Architect (`04_fst_noisy_simulator_starter.py` / `ps02_solution.ipynb`):** Integrated Python script/notebook in VS Code + Antigravity connecting to modern LLMs (Gemini, ChatGPT, Claude).
-
----
-
-## How to Submit
-1. Push your squad's completed solution repository to GitHub.
-2. Go to the course website portal under **Week 2 (Mission 2) -> Problem Set ps02 & Submission**.
-3. Paste your public squad GitHub repository URL and click **Transmit Solution Link to Database**.
+- [x] **Systems Architect:** Simulator script execution & repo layout verified. (name: Muhammad Haziq)
+- [x] **Communications & Protocol Officer:** FST class implementation & noise token injection verified. (name: Muhammad Haziq)
+- [x] **Data & Payload Specialist:** Anti-Turing probe & Lovelace brief verified. (name: Muhammad Haziq)
+- [x] **Security & Ethics Sentinel:** FST stress tests & entropy hazard audit verified. (name: Muhammad Haziq)

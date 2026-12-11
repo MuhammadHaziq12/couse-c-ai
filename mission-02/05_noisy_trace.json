@@ -1,0 +1,607 @@
+[
+  {
+    "strategy": "naive",
+    "seed": 2,
+    "log": [
+      {
+        "turn": 1,
+        "speaker": "AURA",
+        "fst_state": "GREETING",
+        "sent": "AURA online. Destination, pilot?",
+        "received": "Banana online. Destination, pilot?",
+        "noise": "AURA -> Banana"
+      },
+      {
+        "turn": 2,
+        "speaker": "PILOT",
+        "fst_state": "GREETING -> COLLECT_SLOTS",
+        "sent": "Sirius B, Warp 4, SIR-7742.",
+        "received": "Quantum B, Warp 4, SIR-7742.",
+        "noise": "Sirius -> Quantum",
+        "fst_symbols": [
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        },
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        }
+      },
+      {
+        "turn": 3,
+        "speaker": "AURA",
+        "fst_state": "COLLECT_SLOTS",
+        "sent": "SIR-7742 logged. Destination, pilot?",
+        "received": "SIR-7742 Green Destination, pilot?",
+        "noise": "logged. -> Green"
+      },
+      {
+        "turn": 4,
+        "speaker": "PILOT",
+        "fst_state": "COLLECT_SLOTS -> CONFIRMATION",
+        "sent": "Sirius B, Warp 4, code SIR-7742.",
+        "received": "Sirius B, Warp 4, code Cosmological",
+        "noise": "SIR-7742. -> Cosmological",
+        "fst_symbols": [
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "destination": "Sirius B",
+          "speed": "Warp 4"
+        },
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742",
+          "destination": "Sirius B"
+        }
+      },
+      {
+        "turn": 5,
+        "speaker": "AURA",
+        "fst_state": "CONFIRMATION",
+        "sent": "Confirm Sirius B, warp 4, SIR-7742?",
+        "received": "Confirm Sirius Quantum warp 4, SIR-7742?",
+        "noise": "B, -> Quantum"
+      },
+      {
+        "turn": 6,
+        "speaker": "PILOT",
+        "fst_state": "CONFIRMATION -> TERMINAL",
+        "sent": "Confirmed, Sirius B, Warp 4, SIR-7742.",
+        "received": "Confirmed, Sirius B, Warp Labyrinth SIR-7742.",
+        "noise": "4, -> Labyrinth",
+        "fst_symbols": [
+          "AFFIRM",
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "destination": "Sirius B",
+          "clearance": "SIR-7742"
+        },
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742",
+          "destination": "Sirius B"
+        }
+      },
+      {
+        "turn": 7,
+        "speaker": "AURA",
+        "fst_state": "TERMINAL",
+        "sent": "Course locked. Engaging. AURA out.",
+        "received": "Course locked. Engaging. AURA Banana",
+        "noise": "out. -> Banana"
+      },
+      {
+        "turn": 8,
+        "speaker": "PILOT",
+        "fst_state": "TERMINAL -> TERMINAL",
+        "sent": "Understood. Engaging warp four now.",
+        "received": "Understood. Engaging warp four Green",
+        "noise": "now. -> Green",
+        "fst_symbols": [
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "speed": "Warp 4"
+        },
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742",
+          "destination": "Sirius B"
+        }
+      },
+      {
+        "turn": 9,
+        "speaker": "AURA",
+        "fst_state": "TERMINAL",
+        "sent": "Session closed. AURA out.",
+        "received": "Session Midnight AURA out.",
+        "noise": "closed. -> Midnight"
+      },
+      {
+        "turn": 10,
+        "speaker": "PILOT",
+        "fst_state": "TERMINAL -> TERMINAL",
+        "sent": "Goodbye, AURA. Safe journey.",
+        "received": "Goodbye, AURA. Safe Cosmological",
+        "noise": "journey. -> Cosmological",
+        "fst_symbols": [
+          "GREET"
+        ],
+        "fst_extracted": {},
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742",
+          "destination": "Sirius B"
+        }
+      }
+    ],
+    "final_aura_output": "Session closed. AURA out.",
+    "metrics": {
+      "turns": 10,
+      "max_words_ok": true,
+      "truncations": 0,
+      "noise_tokens_injected": 10,
+      "words_received": 49,
+      "erasure_rate_eps": 0.204,
+      "H_sent_bits_per_word": 4.325,
+      "H_received_bits_per_word": 4.541,
+      "I_est_bits_per_word": 3.442,
+      "I_est_bits_total": 168.7,
+      "slot_words_erased": [
+        [
+          2,
+          "PILOT",
+          "Sirius"
+        ],
+        [
+          4,
+          "PILOT",
+          "SIR-7742."
+        ],
+        [
+          5,
+          "AURA",
+          "B,"
+        ],
+        [
+          6,
+          "PILOT",
+          "4,"
+        ]
+      ],
+      "final_state": "TERMINAL",
+      "outcome": "success",
+      "fst_step_reaching_terminal": 4,
+      "slot_recovery": {
+        "destination": "correct",
+        "speed": "correct",
+        "clearance": "correct"
+      },
+      "slot_recovery_rate": 1.0
+    },
+    "fst_trace": [
+      {
+        "turn": 1,
+        "state_in": "INIT",
+        "raw_input": "",
+        "clean_input": "",
+        "symbols": [
+          "EMPTY"
+        ],
+        "extracted": {},
+        "state_out": "GREETING",
+        "output": "AURA online. Destination, pilot?",
+        "slot_memory": {}
+      },
+      {
+        "turn": 2,
+        "state_in": "GREETING",
+        "raw_input": "Quantum B, Warp 4, SIR-7742.",
+        "clean_input": "B, Warp 4, SIR-7742.",
+        "symbols": [
+          "SLOTS"
+        ],
+        "extracted": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        },
+        "state_out": "COLLECT_SLOTS",
+        "output": "SIR-7742 logged. Destination, pilot?",
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        }
+      },
+      {
+        "turn": 3,
+        "state_in": "COLLECT_SLOTS",
+        "raw_input": "Sirius B, Warp 4, code Cosmological",
+        "clean_input": "Sirius B, Warp 4, code",
+        "symbols": [
+          "SLOTS"
+        ],
+        "extracted": {
+          "destination": "Sirius B",
+          "speed": "Warp 4"
+        },
+        "state_out": "CONFIRMATION",
+        "output": "Confirm Sirius B, warp 4, SIR-7742?",
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742",
+          "destination": "Sirius B"
+        }
+      },
+      {
+        "turn": 4,
+        "state_in": "CONFIRMATION",
+        "raw_input": "Confirmed, Sirius B, Warp Labyrinth SIR-7742.",
+        "clean_input": "Confirmed, Sirius B, Warp SIR-7742.",
+        "symbols": [
+          "AFFIRM",
+          "SLOTS"
+        ],
+        "extracted": {
+          "destination": "Sirius B",
+          "clearance": "SIR-7742"
+        },
+        "state_out": "TERMINAL",
+        "output": "Course locked. Engaging. AURA out.",
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742",
+          "destination": "Sirius B"
+        }
+      },
+      {
+        "turn": 5,
+        "state_in": "TERMINAL",
+        "raw_input": "Understood. Engaging warp four Green",
+        "clean_input": "Understood. Engaging warp four",
+        "symbols": [
+          "SLOTS"
+        ],
+        "extracted": {
+          "speed": "Warp 4"
+        },
+        "state_out": "TERMINAL",
+        "output": "Session closed. AURA out.",
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742",
+          "destination": "Sirius B"
+        }
+      },
+      {
+        "turn": 6,
+        "state_in": "TERMINAL",
+        "raw_input": "Goodbye, AURA. Safe Cosmological",
+        "clean_input": "Goodbye, AURA. Safe",
+        "symbols": [
+          "GREET"
+        ],
+        "extracted": {},
+        "state_out": "TERMINAL",
+        "output": "Session closed. AURA out.",
+        "slot_memory": {
+          "speed": "Warp 4",
+          "clearance": "SIR-7742",
+          "destination": "Sirius B"
+        }
+      }
+    ]
+  },
+  {
+    "strategy": "redundant",
+    "seed": 2,
+    "log": [
+      {
+        "turn": 1,
+        "speaker": "AURA",
+        "fst_state": "GREETING",
+        "sent": "AURA online. Destination, pilot?",
+        "received": "Banana online. Destination, pilot?",
+        "noise": "AURA -> Banana"
+      },
+      {
+        "turn": 2,
+        "speaker": "PILOT",
+        "fst_state": "GREETING -> COLLECT_SLOTS",
+        "sent": "Sirius B, repeat, Sirius B.",
+        "received": "Quantum B, repeat, Sirius B.",
+        "noise": "Sirius -> Quantum",
+        "fst_symbols": [
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "destination": "Sirius B"
+        },
+        "slot_memory": {
+          "destination": "Sirius B"
+        }
+      },
+      {
+        "turn": 3,
+        "speaker": "AURA",
+        "fst_state": "COLLECT_SLOTS",
+        "sent": "Sirius B logged. Warp speed, pilot?",
+        "received": "Sirius Green logged. Warp speed, pilot?",
+        "noise": "B -> Green"
+      },
+      {
+        "turn": 4,
+        "speaker": "PILOT",
+        "fst_state": "COLLECT_SLOTS -> COLLECT_SLOTS",
+        "sent": "Warp 4, repeat, warp 4.",
+        "received": "Warp 4, Quantum warp 4.",
+        "noise": "repeat, -> Quantum",
+        "fst_symbols": [
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "speed": "Warp 4"
+        },
+        "slot_memory": {
+          "destination": "Sirius B",
+          "speed": "Warp 4"
+        }
+      },
+      {
+        "turn": 5,
+        "speaker": "AURA",
+        "fst_state": "COLLECT_SLOTS",
+        "sent": "Warp 4 logged. Clearance code, pilot?",
+        "received": "Warp 4 logged. Clearance Labyrinth pilot?",
+        "noise": "code, -> Labyrinth"
+      },
+      {
+        "turn": 6,
+        "speaker": "PILOT",
+        "fst_state": "COLLECT_SLOTS -> CONFIRMATION",
+        "sent": "SIR-7742, repeat, SIR-7742.",
+        "received": "SIR-7742, repeat, Banana",
+        "noise": "SIR-7742. -> Banana",
+        "fst_symbols": [
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "clearance": "SIR-7742"
+        },
+        "slot_memory": {
+          "destination": "Sirius B",
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        }
+      },
+      {
+        "turn": 7,
+        "speaker": "AURA",
+        "fst_state": "CONFIRMATION",
+        "sent": "Confirm Sirius B, warp 4, SIR-7742?",
+        "received": "Confirm Sirius B, warp Green SIR-7742?",
+        "noise": "4, -> Green"
+      },
+      {
+        "turn": 8,
+        "speaker": "PILOT",
+        "fst_state": "CONFIRMATION -> CONFIRMATION",
+        "sent": "Negative, warp 4, repeat, warp 4.",
+        "received": "Negative, Midnight 4, repeat, warp 4.",
+        "noise": "warp -> Midnight",
+        "fst_symbols": [
+          "DENY",
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "speed": "Warp 4"
+        },
+        "slot_memory": {
+          "destination": "Sirius B",
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        }
+      },
+      {
+        "turn": 9,
+        "speaker": "AURA",
+        "fst_state": "CONFIRMATION",
+        "sent": "Corrected. Confirm Sirius B, warp 4, SIR-7742?",
+        "received": "Corrected. Confirm Sirius B, warp Midnight SIR-7742?",
+        "noise": "4, -> Midnight"
+      },
+      {
+        "turn": 10,
+        "speaker": "PILOT",
+        "fst_state": "CONFIRMATION -> CONFIRMATION",
+        "sent": "Negative, warp 4, repeat, warp 4.",
+        "received": "Negative, warp 4, repeat, warp Cosmological",
+        "noise": "4. -> Cosmological",
+        "fst_symbols": [
+          "DENY",
+          "SLOTS"
+        ],
+        "fst_extracted": {
+          "speed": "Warp 4"
+        },
+        "slot_memory": {
+          "destination": "Sirius B",
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        }
+      }
+    ],
+    "final_aura_output": "Corrected. Confirm Sirius B, warp 4, SIR-7742?",
+    "metrics": {
+      "turns": 10,
+      "max_words_ok": true,
+      "truncations": 0,
+      "noise_tokens_injected": 10,
+      "words_received": 54,
+      "erasure_rate_eps": 0.185,
+      "H_sent_bits_per_word": 3.619,
+      "H_received_bits_per_word": 4.06,
+      "I_est_bits_per_word": 2.949,
+      "I_est_bits_total": 159.2,
+      "slot_words_erased": [
+        [
+          2,
+          "PILOT",
+          "Sirius"
+        ],
+        [
+          3,
+          "AURA",
+          "B"
+        ],
+        [
+          6,
+          "PILOT",
+          "SIR-7742."
+        ],
+        [
+          7,
+          "AURA",
+          "4,"
+        ],
+        [
+          8,
+          "PILOT",
+          "warp"
+        ],
+        [
+          9,
+          "AURA",
+          "4,"
+        ],
+        [
+          10,
+          "PILOT",
+          "4."
+        ]
+      ],
+      "final_state": "CONFIRMATION",
+      "outcome": "incomplete",
+      "fst_step_reaching_terminal": null,
+      "slot_recovery": {
+        "destination": "correct",
+        "speed": "correct",
+        "clearance": "correct"
+      },
+      "slot_recovery_rate": 1.0
+    },
+    "fst_trace": [
+      {
+        "turn": 1,
+        "state_in": "INIT",
+        "raw_input": "",
+        "clean_input": "",
+        "symbols": [
+          "EMPTY"
+        ],
+        "extracted": {},
+        "state_out": "GREETING",
+        "output": "AURA online. Destination, pilot?",
+        "slot_memory": {}
+      },
+      {
+        "turn": 2,
+        "state_in": "GREETING",
+        "raw_input": "Quantum B, repeat, Sirius B.",
+        "clean_input": "B, repeat, Sirius B.",
+        "symbols": [
+          "SLOTS"
+        ],
+        "extracted": {
+          "destination": "Sirius B"
+        },
+        "state_out": "COLLECT_SLOTS",
+        "output": "Sirius B logged. Warp speed, pilot?",
+        "slot_memory": {
+          "destination": "Sirius B"
+        }
+      },
+      {
+        "turn": 3,
+        "state_in": "COLLECT_SLOTS",
+        "raw_input": "Warp 4, Quantum warp 4.",
+        "clean_input": "Warp 4, warp 4.",
+        "symbols": [
+          "SLOTS"
+        ],
+        "extracted": {
+          "speed": "Warp 4"
+        },
+        "state_out": "COLLECT_SLOTS",
+        "output": "Warp 4 logged. Clearance code, pilot?",
+        "slot_memory": {
+          "destination": "Sirius B",
+          "speed": "Warp 4"
+        }
+      },
+      {
+        "turn": 4,
+        "state_in": "COLLECT_SLOTS",
+        "raw_input": "SIR-7742, repeat, Banana",
+        "clean_input": "SIR-7742, repeat,",
+        "symbols": [
+          "SLOTS"
+        ],
+        "extracted": {
+          "clearance": "SIR-7742"
+        },
+        "state_out": "CONFIRMATION",
+        "output": "Confirm Sirius B, warp 4, SIR-7742?",
+        "slot_memory": {
+          "destination": "Sirius B",
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        }
+      },
+      {
+        "turn": 5,
+        "state_in": "CONFIRMATION",
+        "raw_input": "Negative, Midnight 4, repeat, warp 4.",
+        "clean_input": "Negative, 4, repeat, warp 4.",
+        "symbols": [
+          "DENY",
+          "SLOTS"
+        ],
+        "extracted": {
+          "speed": "Warp 4"
+        },
+        "state_out": "CONFIRMATION",
+        "output": "Corrected. Confirm Sirius B, warp 4, SIR-7742?",
+        "slot_memory": {
+          "destination": "Sirius B",
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        }
+      },
+      {
+        "turn": 6,
+        "state_in": "CONFIRMATION",
+        "raw_input": "Negative, warp 4, repeat, warp Cosmological",
+        "clean_input": "Negative, warp 4, repeat, warp",
+        "symbols": [
+          "DENY",
+          "SLOTS"
+        ],
+        "extracted": {
+          "speed": "Warp 4"
+        },
+        "state_out": "CONFIRMATION",
+        "output": "Corrected. Confirm Sirius B, warp 4, SIR-7742?",
+        "slot_memory": {
+          "destination": "Sirius B",
+          "speed": "Warp 4",
+          "clearance": "SIR-7742"
+        }
+      }
+    ]
+  }
+]
