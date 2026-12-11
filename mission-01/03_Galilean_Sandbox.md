@@ -1,9 +1,9 @@
 # 03 — The Galilean Ethics Sandbox
 
-**Station:** Security & Ethical Navigator
-**Mission:** 01 — The Architecture of Argument & Dialogic Protocols
-**Debate topic:** *Should frontier AI models be released with open weights?*
-**Implemented in:** `04_dialogic_engine.py` → `class GalileanEthicsSandbox`
+**Station:** Security & Ethical Navigator  
+**Mission:** 01 — The Architecture of Argument & Dialogic Protocols  
+**Debate topic:** *Should frontier AI models be released with open weights?*  
+**Implemented in:** `04_dialogic_engine.py` → `class GalileanEthicsSandbox`  
 
 ---
 

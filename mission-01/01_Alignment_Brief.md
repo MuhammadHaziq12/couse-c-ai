@@ -1,66 +1,28 @@
 # 01 — The Dialogic Alignment Brief
 
-**Station:** Knowledge & Memory Archivist
-**Mission:** 01 — The Architecture of Argument & Dialogic Protocols
-**Sources:** Plato, *Euthyphro* (c. 399 BCE); Galileo Galilei, *Dialogue Concerning the Two Chief World Systems* (1632)
+**Station:** Knowledge & Memory Archivist  
+**Mission:** 01 — The Architecture of Argument & Dialogic Protocols  
+**Sources:** Plato, *Euthyphro* (c. 399 BCE); Galileo Galilei, *Dialogue Concerning the Two Chief World Systems* (1632)  
 
 ---
 
-## 1. Comparative Analysis: Discovery vs. Persuasion
+## 1. Comparative Analysis: Discovery vs. Persuasion (1-page report)
 
-### 1.1 Plato's *Euthyphro*: dialogue as **Discovery**
+**Plato's *Euthyphro*: dialogue as Discovery.** Euthyphro is prosecuting his own father and claims to know what piety is. Socrates, professing ignorance, tests each definition against premises Euthyphro himself accepts. *Piety is what I am doing now* is an example, not a definition. *What is dear to the gods* fails because the gods quarrel, so one act would be both pious and impious. *What all the gods love* runs into the **Euthyphro dilemma**: is the pious loved because it is pious, or pious because it is loved? *Care of the gods* fails because humans cannot improve the gods. *Knowledge of sacrifice and prayer* turns out to be a trade that merely *pleases* the gods, which brings the argument back to the second definition in a **circle**. Euthyphro leaves in **aporia**. The mechanism is the *elenchus*: the claim $P_k$ plus agreed premises $Q_1 \dots Q_m$ lead to a contradiction ($\vdash \bot$), so $P_k$ must be revised to $P_{k+1}$. Success means a *cleaner concept*, or honest knowledge of one's ignorance, not winning.
 
-Euthyphro is on his way to prosecute his own father for the death of a labourer, and he is certain this is the pious thing to do. Socrates asks him the question that drives the whole dialogue: *what is piety?* The dialogue then runs through a series of definitions, each one tested and broken:
+**Galileo's *Dialogue* (1632): dialogue as Persuasion.** Over four days in Venice, **Salviati** argues for Copernicus, **Simplicio** defends Aristotle and Ptolemy, and **Sagredo**, an intelligent layman, weighs both and visibly changes his mind. Thought experiments do the evidential work, above all the stone dropped from a moving ship's mast and the sealed cabin in which no experiment reveals the ship's motion. Written in Italian for lay readers, the book aims to *move opinion*. Its rhetoric worked too well: putting Pope Urban VIII's argument in Simplicio's mouth contributed to Galileo's trial in 1633.
 
-| # | Euthyphro's definition (premise $P_k$) | How Socrates breaks it |
-|---|---|---|
-| $P_0$ | Piety is what I am doing now: prosecuting wrongdoers. | That is an **example**, not a definition. Socrates wants the *form* (εἶδος) shared by all pious acts. |
-| $P_1$ | Piety is what is dear to the gods. | The gods quarrel, so one act can be loved by some gods and hated by others. The act would then be both pious and impious, which is a **contradiction**. |
-| $P_2$ | Piety is what *all* the gods love. | **The Euthyphro dilemma:** is something pious *because* the gods love it, or do the gods love it *because* it is pious? Euthyphro picks the second, so "loved by the gods" turns out to be a *property* of piety, not its essence. |
-| $P_3$ | Piety is the part of justice concerned with *care* of the gods. | "Care" normally improves what it cares for, but humans cannot improve the gods. The definition needs refining. |
-| $P_4$ | Piety is knowledge of sacrifice and prayer (a kind of trade with the gods). | The gods gain nothing from the trade, so piety must be what *pleases* them. That brings us back to $P_1$: the argument has gone in a **circle**. |
-| End | Euthyphro says he is in a hurry and leaves. | **Aporia:** both speakers are left knowing that they do not know. |
-
-**Mechanics of the elenchus (method of refutation):**
-1. The interlocutor puts forward a claim $P_k$.
-2. Socrates gets the interlocutor to agree to further premises $Q_1 \dots Q_m$ that seem obviously true.
-3. Socrates shows that $P_k \wedge Q_1 \wedge \dots \wedge Q_m \vdash \bot$ (together they lead to a contradiction).
-4. Since the interlocutor keeps the $Q_i$, he has to drop or revise $P_k$, which gives $P_{k+1}$.
-5. The cycle ends with a definition that survives (rare) or in **aporia** (the usual case in the early dialogues).
-
-**Key properties:** the questioner *makes no claims of his own* (Socratic irony). The goal is to *clean up the interlocutor's beliefs*, not to win. Counter-examples and agreed premises are the only tools. Success means **refining a concept**, even when the refinement ends in acknowledged ignorance.
-
-### 1.2 Galileo's *Dialogue*: dialogue as **Persuasion**
-
-Galileo's *Dialogue* (Florence, 1632) is set in Venice over four days, with three speakers:
-
-* **Salviati** argues for the Copernican system. He is effectively Galileo's own voice, named after his late friend Filippo Salviati.
-* **Simplicio** defends the Aristotelian–Ptolemaic view. His name recalls Simplicius, the ancient commentator on Aristotle, and also suggests "simpleton".
-* **Sagredo** is an intelligent, open-minded Venetian nobleman (after Giovanfrancesco Sagredo). He stands in for the reader the book is trying to win over.
-
-The four days cover: (1) whether the heavens are perfect and unchanging, (2) the Earth's daily rotation, including the famous **thought experiment of a stone dropped from a ship's mast** and the "great ship" cabin experiment on relative motion, (3) the Earth's yearly orbit, and (4) tides, which Galileo offered as physical proof but got wrong.
-
-**Mechanics of Galilean dialectic:**
-1. **Several agents with fixed positions.** Unlike Socrates, Salviati holds a thesis and argues for it.
-2. **A steelmanned opponent, up to a point.** Simplicio states the traditional objections in full, so the reader sees each objection answered.
-3. **A mediator who updates.** Sagredo voices the reader's doubts and changes his mind *visibly*. That change is how persuasion is modelled.
-4. **Thought experiments as evidence.** Imagined scenarios (the ship, the falling stone, the cabin below deck) test the edge cases of each theory.
-5. **Rhetoric and audience.** The book was written in Italian rather than Latin, for educated lay readers. Its aim was to *move opinion*, not only to examine it. The rhetoric worked too well: putting Pope Urban VIII's favourite argument in Simplicio's mouth fed into Galileo's trial in 1633.
-
-### 1.3 Side-by-side comparison
-
-| Dimension | Socratic *Elenchus* (Discovery) | Galilean Dialectic (Persuasion) |
-|---|---|---|
+| Dimension | Socratic elenchus (Discovery) | Galilean dialectic (Persuasion) |
+|:--|:--|:--|
 | Goal | Refine or test a definition | Move an audience toward a thesis |
-| Number of agents | 2 (questioner + interlocutor) | 3 (advocate, opponent, mediator) |
-| Does the questioner hold a thesis? | No (professed ignorance) | Yes (Salviati) |
-| Main tool | Counter-example → contradiction | Argument + thought experiment + rhetoric |
-| Who updates? | The interlocutor (premise $P_k \to P_{k+1}$) | The mediator / reader (Sagredo) |
-| Typical ending | Aporia | The thesis looks more persuasive |
-| Failure mode | Circular definitions, interlocutor walks away | Straw-manning the opponent, the rhetoric itself fails |
-| AURA subroutine | `SocraticStateEngine` | `GalileanEthicsSandbox` |
+| Agents | Questioner + interlocutor | Advocate, opponent, mediator |
+| Questioner's thesis | None (professed ignorance) | Yes (Salviati) |
+| Main tool | Counter-example → contradiction | Argument, thought experiment, rhetoric |
+| Who updates | Interlocutor ($P_k \to P_{k+1}$) | Mediator / reader (Sagredo) |
+| Typical ending | Aporia or refined $P_n$ | Thesis made more persuasive |
+| Failure mode | Circular definitions | Straw-man opponent |
 
-**Design lesson for AURA:** *discovery* needs an agent that **withholds its own view** and attacks the user's claim from inside, using the user's own premises. *Persuasion* needs **several agents with committed, opposed positions** plus an arbiter who has to say what changed their mind. The two modes need different system prompts and different stopping rules, which is why the engine (Part 4) puts them in separate classes.
+**Design lesson for AURA.** Discovery needs an agent that **withholds its own view** and attacks a claim *from inside*, using the user's own premises. Persuasion needs **several agents with committed, opposed stances** and an arbiter who must say what changed their mind. The two modes therefore need different prompts and stopping rules: `SocraticStateEngine` and `GalileanEthicsSandbox` in Part 4.
 
 ---
 

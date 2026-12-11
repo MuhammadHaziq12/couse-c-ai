@@ -1,8 +1,8 @@
 # 02 — Socratic Protocol Map: The Elenchus as a State Machine
 
-**Station:** Protocol & Interface Specialist
-**Mission:** 01 — The Architecture of Argument & Dialogic Protocols
-**Implemented in:** `04_dialogic_engine.py` → `class SocraticStateEngine`
+**Station:** Protocol & Interface Specialist  
+**Mission:** 01 — The Architecture of Argument & Dialogic Protocols  
+**Implemented in:** `04_dialogic_engine.py` → `class SocraticStateEngine`  
 
 ---
 
