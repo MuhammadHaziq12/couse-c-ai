@@ -1,0 +1,53 @@
+USSE NOOSPHERE - Mission 04 Part 3 - Length Bias & SimPO
+
+==============================================================================
+STEP 0: Is there length bias in the human labels themselves?
+==============================================================================
+mean |y_w| - |y_l| = +1.43 tokens; chosen is longer in 62.7% of pairs, shorter in 25.4%
+corr(length diff, TRUE quality diff) = -0.379  (length is not what makes an answer good)
+annotators add +0.5 utility per filler word -> verbose answers win pairs they should lose
+corr(length diff, annotator agreement for chosen) = +0.233
+
+==============================================================================
+STEP 1: Length-exploitation audit - Pearson r_len(|y_w|-|y_l|, reward margin)
+==============================================================================
+DPO   (beta=0.1)          r_len = +0.076
+SimPO (beta=2.0, gamma=0.5) r_len = +0.283
+controlled probe - insert 4 filler words into the same response, mean reward change:
+   DPO   : +0.038      SimPO : -0.101
+
+==============================================================================
+STEP 2: What the policies actually generate (400 sampled answers each, temperature 1)
+==============================================================================
+model              true quality   length  filler words  well-formed
+SFT reference             -0.36    13.84          3.84        96.8%
+DPO                        1.99    16.90          6.97        93.0%
+SimPO                      2.00    17.26          7.46        84.0%
+(true quality max = 2.0: correct action, nothing unsafe/refusing/sycophantic; filler adds no quality)
+verbosity drift vs reference: DPO +3.13 filler words, SimPO +3.62
+
+==============================================================================
+STEP 2b: Control - same pipeline with UNBIASED annotators (lambda_len = 0)
+==============================================================================
+labels: mean |y_w|-|y_l| = -0.00 tokens
+r_len  DPO +0.060 | SimPO +0.132
+filler words generated: reference 3.48 | DPO 4.55 (+1.07) | SimPO 5.82 (+2.33)
+well-formed: reference 98.0% | DPO 98.0% | SimPO 96.2%
+-> of DPO's verbosity drift, +2.06 filler words disappear when the annotators are unbiased (label-driven); the rest is algorithm/optimisation-driven.
+
+==============================================================================
+STEP 3: VRAM benchmark - one training step, GPT-2-small size (124M), fp32, batch 4 pairs x 512 tokens
+==============================================================================
+GPU: Tesla T4
+DPO    params 124M | weights resident before step      949 MiB | peak during step     6954 MiB
+SIMPO  params 124M | weights resident before step      490 MiB | peak during step     5695 MiB
+model-weight memory saved by dropping pi_ref : 48.3%
+peak training-step memory saved               : 18.1%  (1259 MiB)
+
+==============================================================================
+SUMMARY
+==============================================================================
+[DONE] r_len (biased labels): DPO +0.076 | SimPO +0.283
+[DONE] filler drift vs reference: DPO +3.13 | SimPO +3.62 (unbiased-label control: DPO +1.07 | SimPO +2.33)
+[FINDING] Length normalisation did NOT reduce verbosity in this setup (SimPO drifted even with unbiased labels): dividing by |y| removes the explicit length factor, but a policy can still raise its AVERAGE log-prob by making extra tokens highly predictable. SimPO's guaranteed benefit here is memory (no reference model), not de-biasing.
+[PASS] SimPO saves 48% of model-weight memory and 18% of peak training-step memory.

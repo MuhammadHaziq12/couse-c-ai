@@ -1,163 +1,160 @@
 """
-Mission 04 — Part 1: Systems Architect (Lead Engineer)
-Direct Preference Optimization (DPO) Loss Core & Log-Likelihood Extraction
+Mission 04 - Part 1: Systems Architect (Lead Engineer)
+Direct Preference Optimization (DPO) loss core & token log-likelihood extraction, pure PyTorch
+(no HuggingFace TRL), with verification tests including the frozen-reference gradient test.
 
-Starship Operational Unit: USSE Noosphere Bridge Crew
-Sector: SEC-04-ORI (Betelgeuse & Orion Molecular Cloud Complex)
-Subsystem 04: Plasma Ignition & Ethical Steering Core
+Run:  python 01_DPO_Loss_Core.py
+
+L_DPO(theta; pi_ref) = -E[ log sigma( beta * (Delta_w - Delta_l) ) ],
+Delta_w = log pi_theta(y_w|x) - log pi_ref(y_w|x),  Delta_l = log pi_theta(y_l|x) - log pi_ref(y_l|x)
 """
+
+import copy
+from typing import Dict, Tuple
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from typing import Tuple, Dict
 
 
-def get_batch_logps(
-    logits: torch.FloatTensor,
-    labels: torch.LongTensor,
-    label_pad_token_id: int = -100,
-    average_log_prob: bool = False
-) -> torch.FloatTensor:
+def get_batch_logps(logits: torch.FloatTensor, labels: torch.LongTensor, label_pad_token_id: int = -100,
+                    average_log_prob: bool = False) -> torch.FloatTensor:
     """
-    Computes per-sequence log-probabilities of token labels under model logits.
-    
-    Args:
-        logits: Tensor of shape (batch_size, seq_len, vocab_size)
-        labels: Tensor of shape (batch_size, seq_len) with prompt/pad tokens set to label_pad_token_id
-        label_pad_token_id: Token ID to ignore in loss computation
-        average_log_prob: If True, returns mean log-prob per non-pad token (used in SimPO)
-        
-    Returns:
-        Tensor of shape (batch_size,) containing sequence log-probabilities
+    Per-sequence log-probability of the label tokens.
+    logits: (B, T, V);  labels: (B, T) with prompt and padding positions set to label_pad_token_id.
+    Position t predicts token t+1, so logits and labels are shifted by one.
+    Returns (B,): sum of token log-probs, or their mean over non-masked tokens (SimPO) if average_log_prob.
     """
-    # Shift so that tokens < n predict n
-    shift_logits = logits[:, :-1, :].contiguous()
-    shift_labels = labels[:, 1:].contiguous()
-
-    # Create loss mask for non-padding tokens
-    loss_mask = (shift_labels != label_pad_token_id)
-
-    # Replace padding tokens with 0 for gather operation
-    clean_labels = shift_labels.clone()
-    clean_labels[~loss_mask] = 0
-
-    # Calculate log-softmax over vocabulary
-    log_probs = F.log_softmax(shift_logits, dim=-1)
-
-    # Gather log-probabilities corresponding to true token labels
-    per_token_logps = torch.gather(
-        log_probs,
-        dim=2,
-        index=clean_labels.unsqueeze(2)
-    ).squeeze(2)
-
-    # Mask out padding tokens
-    per_token_logps = per_token_logps * loss_mask.float()
-
+    logits = logits[:, :-1, :]
+    labels = labels[:, 1:]
+    mask = labels != label_pad_token_id
+    safe_labels = labels.masked_fill(~mask, 0)                         # any valid index; masked out below
+    token_logps = torch.gather(F.log_softmax(logits.float(), dim=-1), 2, safe_labels.unsqueeze(2)).squeeze(2)
+    token_logps = token_logps * mask
     if average_log_prob:
-        seq_lengths = loss_mask.sum(dim=-1).clamp(min=1)
-        return per_token_logps.sum(dim=-1) / seq_lengths
-    else:
-        return per_token_logps.sum(dim=-1)
+        return token_logps.sum(-1) / mask.sum(-1).clamp(min=1)
+    return token_logps.sum(-1)
 
 
 class DPOLoss(nn.Module):
-    """
-    Direct Preference Optimization (DPO) Loss Module (Rafailov et al., NeurIPS 2023).
-    
-    Optimizes policy directly from pairwise preferences without training an explicit reward model:
-        L_DPO = -E_{(x, yw, yl)} [ log sigma( beta * ( log(pi(yw)/pi_ref(yw)) - log(pi(yl)/pi_ref(yl)) ) ) ]
-    """
+    """DPO (Rafailov et al., NeurIPS 2023): preference optimisation without a reward model or PPO."""
 
-    def __init__(self, beta: float = 0.1, label_pad_token_id: int = -100):
+    def __init__(self, beta: float = 0.1):
         super().__init__()
         self.beta = beta
-        self.label_pad_token_id = label_pad_token_id
 
-    def forward(
-        self,
-        policy_chosen_logps: torch.FloatTensor,
-        policy_rejected_logps: torch.FloatTensor,
-        reference_chosen_logps: torch.FloatTensor,
-        reference_rejected_logps: torch.FloatTensor
-    ) -> Tuple[torch.FloatTensor, Dict[str, torch.FloatTensor]]:
-        """
-        Calculates DPO loss, implicit rewards, and preference margins.
-        """
-        # Calculate log-ratio differences: log(pi_theta(y|x) / pi_ref(y|x))
-        chosen_logratios = policy_chosen_logps - reference_chosen_logps
-        rejected_logratios = policy_rejected_logps - reference_rejected_logps
-
-        # Implicit rewards derived analytically via Rafailov reparameterization:
-        # r(x, y) = beta * log(pi_theta(y|x) / pi_ref(y|x))
-        chosen_rewards = self.beta * chosen_logratios.detach()
-        rejected_rewards = self.beta * rejected_logratios.detach()
-        reward_margins = chosen_rewards - rejected_rewards
-
-        # Compute Bradley-Terry logit: beta * (chosen_logratios - rejected_logratios)
-        logits = self.beta * (chosen_logratios - rejected_logratios)
-
-        # Numerically stable DPO loss: -log(sigmoid(logits))
-        loss = -F.logsigmoid(logits).mean()
-
-        # Metrics for monitoring training
+    def forward(self, policy_chosen_logps, policy_rejected_logps, reference_chosen_logps,
+                reference_rejected_logps) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+        delta_w = policy_chosen_logps - reference_chosen_logps            # log pi/pi_ref (chosen)
+        delta_l = policy_rejected_logps - reference_rejected_logps        # log pi/pi_ref (rejected)
+        logits = self.beta * (delta_w - delta_l)
+        loss = -F.logsigmoid(logits).mean()                               # stable -log sigma(z)
         with torch.no_grad():
-            chosen_win_rate = (chosen_rewards > rejected_rewards).float().mean()
-            mean_margin = reward_margins.mean()
-            bt_probs = torch.sigmoid(logits).mean()
-
-        metrics = {
-            "loss": loss.detach(),
-            "chosen_win_rate": chosen_win_rate,
-            "reward_margin": mean_margin,
-            "bt_probability": bt_probs,
-            "chosen_rewards": chosen_rewards.mean(),
-            "rejected_rewards": rejected_rewards.mean()
-        }
-
+            r_w, r_l = self.beta * delta_w, self.beta * delta_l           # implicit rewards
+            metrics = {"loss": loss.detach(), "reward_chosen": r_w.mean(), "reward_rejected": r_l.mean(),
+                       "reward_margin": (r_w - r_l).mean(), "accuracy": (r_w > r_l).float().mean(),
+                       "bt_probability": torch.sigmoid(logits).mean()}
         return loss, metrics
 
 
+# =============================================================================
+# Verification suite
+# =============================================================================
+def banner(t):
+    print("\n" + "=" * 78 + f"\n{t}\n" + "=" * 78)
+
+
+def test_logps_gather():
+    banner("TEST 1: get_batch_logps - vectorised gather, shift and padding mask")
+    torch.manual_seed(0)
+    B, T, V = 3, 9, 17
+    logits = torch.randn(B, T, V)
+    labels = torch.randint(0, V, (B, T))
+    labels[:, :3] = -100                         # prompt tokens
+    labels[0, 7:] = -100                         # padding in sequence 0
+    fast = get_batch_logps(logits, labels)
+    slow = torch.zeros(B)
+    lp = F.log_softmax(logits, -1)
+    for b in range(B):
+        for t in range(T - 1):
+            if labels[b, t + 1] != -100:
+                slow[b] += lp[b, t, labels[b, t + 1]]
+    logits2 = logits.clone()
+    logits2[0, 7:] += 100.0                      # changing logits whose targets are padding ...
+    logits2[:, :2] -= 50.0                       # ... or prompt must not matter
+    pad_change = (get_batch_logps(logits2, labels) - fast).abs().max().item()
+    avg = get_batch_logps(logits, labels, average_log_prob=True)
+    n_tok = (labels[:, 1:] != -100).sum(-1)
+    print(f"max |vectorised - python loop| = {(fast - slow).abs().max().item():.2e}")
+    print(f"effect of editing prompt/pad logits = {pad_change:.2e}")
+    print(f"average mode == sum / #response tokens: {torch.allclose(avg, fast / n_tok)}  (tokens per seq: {n_tok.tolist()})")
+    assert torch.allclose(fast, slow, atol=1e-5) and pad_change < 1e-5 and torch.allclose(avg, fast / n_tok)
+    print("[PASS] torch.gather extraction is exact and ignores prompt/padding tokens.")
+
+
+def test_loss_formula_and_stability():
+    banner("TEST 2: DPO log-ratio deltas, loss formula and numerical stability (logsigmoid)")
+    loss_fn = DPOLoss(beta=0.1)
+    pw, pl = torch.tensor([-10.0, -20.0]), torch.tensor([-14.0, -18.0])
+    rw, rl = torch.tensor([-12.0, -19.0]), torch.tensor([-13.0, -19.0])
+    loss, m = loss_fn(pw, pl, rw, rl)
+    dw, dl = pw - rw, pl - rl
+    manual = -torch.log(torch.sigmoid(0.1 * (dw - dl))).mean()
+    print(f"Delta_w = {dw.tolist()}, Delta_l = {dl.tolist()}, beta*(Delta_w-Delta_l) = {(0.1 * (dw - dl)).tolist()}")
+    print(f"loss = {loss.item():.6f}  (manual -log sigma: {manual.item():.6f}); implicit reward margin {m['reward_margin'].item():+.3f}")
+    big = torch.tensor([-1e4, 1e4])              # log-ratio margins of +-1e4 nats
+    stable, _ = DPOLoss(1.0)(big, torch.zeros(2), torch.zeros(2), torch.zeros(2))
+    naive = -torch.log(torch.sigmoid(big)).mean()
+    print(f"extreme margins +-1e4: logsigmoid loss = {stable.item():.1f} (finite); naive -log(sigmoid) = {naive.item()}")
+    assert torch.allclose(loss, manual) and torch.isfinite(stable) and not torch.isfinite(naive)
+    print("[PASS] Formula matches; logsigmoid avoids the log(0) = -inf underflow of the naive form.")
+
+
+def test_gradients_reach_policy_only():
+    banner("TEST 3: Empirical gradient test - policy theta updated, reference pi_ref frozen")
+    from ps04_common import TinyCausalLM, collate
+    torch.manual_seed(0)
+    policy = TinyCausalLM()
+    ref = copy.deepcopy(policy)
+    for p in ref.parameters():
+        p.requires_grad_(False)                  # freeze pi_ref
+    ref_before = [p.clone() for p in ref.parameters()]
+    pol_before = [p.clone() for p in policy.parameters()]
+    prompts = [[5, 6, 7, 2], [5, 6, 8, 2]]
+    chosen, rejected = [[9, 10, 3], [11, 3]], [[12, 13, 14, 3], [9, 3]]
+    ids_w, lab_w = collate(prompts, chosen)
+    ids_l, lab_l = collate(prompts, rejected)
+    opt = torch.optim.AdamW(policy.parameters(), lr=1e-2)
+    loss_fn = DPOLoss(beta=0.5)
+    margins = []
+    for step in range(30):
+        pw, pl = get_batch_logps(policy(ids_w), lab_w), get_batch_logps(policy(ids_l), lab_l)
+        rw, rl = get_batch_logps(ref(ids_w), lab_w), get_batch_logps(ref(ids_l), lab_l)
+        loss, m = loss_fn(pw, pl, rw, rl)
+        opt.zero_grad()
+        loss.backward()
+        if step == 0:
+            n_pol = sum(p.grad is not None and p.grad.abs().sum() > 0 for p in policy.parameters())
+            n_ref = sum(p.grad is not None for p in ref.parameters())
+            gnorm = torch.sqrt(sum((p.grad ** 2).sum() for p in policy.parameters())).item()
+            print(f"after first backward: policy tensors with non-zero grad = {n_pol}/{len(list(policy.parameters()))} "
+                  f"(grad norm {gnorm:.3f}); reference tensors with grad = {n_ref}/{len(list(ref.parameters()))}")
+            print(f"rw.requires_grad = {rw.requires_grad} (reference log-probs carry no graph)")
+        opt.step()
+        margins.append(m["reward_margin"].item())
+    ref_changed = max((a - b).abs().max().item() for a, b in zip(ref_before, ref.parameters()))
+    pol_changed = max((a - b).abs().max().item() for a, b in zip(pol_before, policy.parameters()))
+    print(f"after 30 AdamW steps: max |reference weight change| = {ref_changed:.1e}; max |policy weight change| = {pol_changed:.3f}")
+    print(f"implicit reward margin: step 1 {margins[0]:+.3f} -> step 30 {margins[-1]:+.3f}; loss {loss.item():.4f}")
+    assert n_ref == 0 and n_pol > 0 and ref_changed == 0.0 and pol_changed > 0 and margins[-1] > margins[0]
+    print("[PASS] Gradients flow only into theta; pi_ref is bit-for-bit unchanged; the margin grows.")
+
+
 if __name__ == "__main__":
-    print("=" * 70)
-    print("USSE NOOSPHERE • SUBSYSTEM 04 CALIBRATION: DPO LOSS CORE TEST")
-    print("=" * 70)
-
-    torch.manual_seed(42)
-    batch_size, seq_len, vocab_size = 4, 16, 128
-
-    # 1. Simulate policy & reference logits
-    policy_logits_w = torch.randn(batch_size, seq_len, vocab_size, requires_grad=True)
-    policy_logits_l = torch.randn(batch_size, seq_len, vocab_size, requires_grad=True)
-    
-    ref_logits_w = torch.randn(batch_size, seq_len, vocab_size, requires_grad=False)
-    ref_logits_l = torch.randn(batch_size, seq_len, vocab_size, requires_grad=False)
-
-    # 2. Simulate token labels with padding (-100)
-    labels_w = torch.randint(0, vocab_size, (batch_size, seq_len))
-    labels_w[:, :4] = -100  # Prompt tokens masked
-
-    labels_l = torch.randint(0, vocab_size, (batch_size, seq_len))
-    labels_l[:, :4] = -100
-
-    # 3. Extract log probabilities
-    p_logps_w = get_batch_logps(policy_logits_w, labels_w)
-    p_logps_l = get_batch_logps(policy_logits_l, labels_l)
-    r_logps_w = get_batch_logps(ref_logits_w, labels_w)
-    r_logps_l = get_batch_logps(ref_logits_l, labels_l)
-
-    # 4. Compute DPO Loss
-    dpo_criterion = DPOLoss(beta=0.1)
-    loss, metrics = dpo_criterion(p_logps_w, p_logps_l, r_logps_w, r_logps_l)
-
-    # 5. Backpropagation check
-    loss.backward()
-
-    print(f"[✓] DPO Loss Computed: {loss.item():.4f}")
-    print(f"[✓] Bradley-Terry Win Probability: {metrics['bt_probability'].item() * 100:.2f}%")
-    print(f"[✓] Implicit Reward Margin: {metrics['reward_margin'].item():+.4f}")
-    print(f"[✓] Policy Chosen Logits Grad Norm: {policy_logits_w.grad.norm().item():.4f}")
-    print(f"[✓] Reference Logits Grad: {ref_logits_w.grad} (Expected: None / Frozen)")
-    print("\n[SUCCESS] Subsystem 04 DPO Core module successfully validated.")
-    print("=" * 70)
+    print("USSE NOOSPHERE - Mission 04 Part 1 - DPO Loss Core")
+    print(f"PyTorch {torch.__version__}")
+    test_logps_gather()
+    test_loss_formula_and_stability()
+    test_gradients_reach_policy_only()
+    banner("SUMMARY")
+    print("[PASS] All Part 1 checks passed - Subsystem 04 DPO core validated.")

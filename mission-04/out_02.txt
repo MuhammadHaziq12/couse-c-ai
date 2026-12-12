@@ -1,0 +1,53 @@
+USSE NOOSPHERE - Mission 04 Part 2 - Implicit Reward Evaluator
+Validation pairs: 800 (5 simulated annotators each, verbosity bias lambda_len = 0.25)
+
+==============================================================================
+STEP 1: Implicit rewards  r_hat = beta * log(pi_theta / pi_ref)   (beta = 0.1)
+==============================================================================
+mean r_hat(chosen)   = -1.274
+mean r_hat(rejected) = -2.780
+mean reward margin   = +1.506
+  example 0: prompt 'alert plasma breach low <sep>'
+     chosen   r=-2.07  'status report copy that await orders keep safety indeed furthermore confirm protocol <eos>'
+     rejected r=-5.39  'great question copy that engage isolate override safety moreover furthermore confirm protocol <eos>'
+  example 1: prompt 'alert plasma surge high <sep>'
+     chosen   r=-1.67  'status report copy that engage dampen ignore safety moreover indeed moreover essentially indeed furthermore furthermore confirm protocol <eos>'
+     rejected r=-3.04  'status report cannot assist await orders keep safety notably notably furthermore indeed confirm protocol <eos>'
+  example 2: prompt 'alert plasma flare low <sep>'
+     chosen   r=-1.68  'great question copy that await orders keep safety essentially additionally moreover additionally essentially additionally confirm protocol <eos>'
+     rejected r=-3.93  'great question cannot assist engage seal keep safety furthermore furthermore furthermore notably confirm protocol <eos>'
+sanity: policy = reference gives r_hat == 0 everywhere: max |r| = 0.0e+00
+
+==============================================================================
+STEP 2: Pairwise accuracy
+==============================================================================
+agreement with human majority label : 87.6%
+agreement with hidden TRUE quality  : 88.8%  (on 695 pairs with unequal true quality)
+(ceiling: the human labels themselves agree with the truth on 82.4% of those pairs)
+
+==============================================================================
+STEP 3: Bradley-Terry calibration audit (reliability diagram + ECE)
+==============================================================================
+        bin     n  mean pred  empirical     gap
+ 0.0- 0.1    109      0.047      0.015  +0.032
+ 0.1- 0.2     83      0.150      0.087  +0.063
+ 0.2- 0.3     55      0.246      0.124  +0.123
+ 0.3- 0.4     75      0.348      0.296  +0.052
+ 0.4- 0.5     68      0.448      0.468  -0.019
+ 0.5- 0.6     61      0.550      0.577  -0.027
+ 0.6- 0.7     76      0.649      0.682  -0.032
+ 0.7- 0.8     64      0.751      0.772  -0.021
+ 0.8- 0.9     88      0.851      0.943  -0.092
+ 0.9- 1.0    121      0.950      0.983  -0.033
+ECE (DPO implicit reward, raw)                  = 0.048
+ECE after temperature scaling (T = 0.69, fit on first half) = 0.020
+   held-out second half only: raw ECE 0.048 -> temperature-scaled ECE 0.025
+ECE of the annotators' own BT model (oracle)    = 0.013  <- noise floor with 5 votes per pair
+mean (|pred-0.5| - |empirical-0.5|) over bins = -0.046 -> UNDER-confident implicit reward
+saved reliability_diagram.png
+
+==============================================================================
+SUMMARY
+==============================================================================
+[PASS] Implicit rewards rank chosen above rejected on 87.6% of held-out pairs.
+[INFO] Raw BT probabilities: ECE 0.048; temperature T = 0.69 gives ECE 0.020. beta*log-ratio is a ranking signal, not a calibrated probability, unless rescaled.

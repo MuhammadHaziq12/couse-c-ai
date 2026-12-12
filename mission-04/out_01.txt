@@ -1,0 +1,32 @@
+USSE NOOSPHERE - Mission 04 Part 1 - DPO Loss Core
+PyTorch 2.14.1+cu130
+
+==============================================================================
+TEST 1: get_batch_logps - vectorised gather, shift and padding mask
+==============================================================================
+max |vectorised - python loop| = 0.00e+00
+effect of editing prompt/pad logits = 0.00e+00
+average mode == sum / #response tokens: True  (tokens per seq: [4, 6, 6])
+[PASS] torch.gather extraction is exact and ignores prompt/padding tokens.
+
+==============================================================================
+TEST 2: DPO log-ratio deltas, loss formula and numerical stability (logsigmoid)
+==============================================================================
+Delta_w = [2.0, -1.0], Delta_l = [-1.0, 1.0], beta*(Delta_w-Delta_l) = [0.30000001192092896, -0.20000000298023224]
+loss = 0.676247  (manual -log sigma: 0.676247); implicit reward margin +0.050
+extreme margins +-1e4: logsigmoid loss = 5000.0 (finite); naive -log(sigmoid) = inf
+[PASS] Formula matches; logsigmoid avoids the log(0) = -inf underflow of the naive form.
+
+==============================================================================
+TEST 3: Empirical gradient test - policy theta updated, reference pi_ref frozen
+==============================================================================
+after first backward: policy tensors with non-zero grad = 28/28 (grad norm 21.796); reference tensors with grad = 0/28
+rw.requires_grad = False (reference log-probs carry no graph)
+after 30 AdamW steps: max |reference weight change| = 0.0e+00; max |policy weight change| = 0.069
+implicit reward margin: step 1 -0.000 -> step 30 +46.147; loss 0.0000
+[PASS] Gradients flow only into theta; pi_ref is bit-for-bit unchanged; the margin grows.
+
+==============================================================================
+SUMMARY
+==============================================================================
+[PASS] All Part 1 checks passed - Subsystem 04 DPO core validated.
