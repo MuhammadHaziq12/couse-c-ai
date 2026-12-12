@@ -1,0 +1,69 @@
+USSE NOOSPHERE - Mission 03 Part 3 - GQA & KV-Cache Benchmark
+PyTorch 2.14.1+cu130
+
+====================================================================================================
+TEST 1: GQA head grouping (32 query heads : 8 KV heads)
+====================================================================================================
+query head -> KV head: [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7]
+max |repeat_interleave - 5-D broadcast| = 0.00e+00;  max |repeat_interleave - folded grouped| = 0.00e+00
+[PASS] Query head h uses KV head h // 4; all three kernels are identical.
+
+====================================================================================================
+TEST 2: KV-cache decoding == full causal forward pass
+====================================================================================================
+MHA 8:8 : max |full - prefill+cached decode| = 1.19e-07   cache length = 20, allocated 64.0 KiB, used 40.0 KiB
+GQA 4:1 : max |full - prefill+cached decode| = 1.49e-07   cache length = 20, allocated 16.0 KiB, used 10.0 KiB
+MQA 8:1 : max |full - prefill+cached decode| = 1.49e-07   cache length = 20, allocated 8.0 KiB, used 5.0 KiB
+[PASS] Cached decoding reproduces the full forward pass exactly, for MHA, GQA and MQA.
+
+====================================================================================================
+BENCHMARK: KV-cache memory, bandwidth and decoding latency - MHA vs GQA 4:1 vs MQA 32:1
+====================================================================================================
+Model: 32 layers, 32 query heads x head_dim 128 (d_model 4096), KV cache in fp16, batch 1
+Measurement device: cuda (Tesla T4), compute dtype torch.float16
+Columns: KV MB = cache size, all 32 layers (MiB, fp16) | GB/s = KV bytes read per token x 50 tok/s |
+         meas. ms = measured 1-layer decode step on this device | H100 ms = 32-layer HBM-bound estimate (KV bytes / 3.35 TB/s)
+     N | Variant         |      KV MB | GB/s @50tok/s | meas. ms (1 layer) | H100 ms (32 layers) |  vs MHA
+----------------------------------------------------------------------------------------------------------
+  1024 | MHA 32:32       |      512.0 |         26.84 |              0.772 |               0.160 | 100.0%
+  1024 | GQA 4:1 (32:8)  |      128.0 |          6.71 |              0.610 |               0.040 |  25.0%
+  1024 | MQA 32:1        |       16.0 |          0.84 |              0.589 |               0.005 |   3.1%
+----------------------------------------------------------------------------------------------------------
+  4096 | MHA 32:32       |     2048.0 |        107.37 |              1.110 |               0.641 | 100.0%
+  4096 | GQA 4:1 (32:8)  |      512.0 |         26.84 |              0.950 |               0.160 |  25.0%
+  4096 | MQA 32:1        |       64.0 |          3.36 |              0.699 |               0.020 |   3.1%
+----------------------------------------------------------------------------------------------------------
+ 16384 | MHA 32:32       |     8192.0 |        429.50 |              2.495 |               2.564 | 100.0%
+ 16384 | GQA 4:1 (32:8)  |     2048.0 |        107.37 |              2.413 |               0.641 |  25.0%
+ 16384 | MQA 32:1        |      256.0 |         13.42 |              0.666 |               0.080 |   3.1%
+----------------------------------------------------------------------------------------------------------
+ 32768 | MHA 32:32       |    16384.0 |        858.99 |              4.314 |               5.128 | 100.0%
+ 32768 | GQA 4:1 (32:8)  |     4096.0 |        214.75 |              4.470 |               1.282 |  25.0%
+ 32768 | MQA 32:1        |      512.0 |         26.84 |              0.868 |               0.160 |   3.1%
+----------------------------------------------------------------------------------------------------------
+Memory and bandwidth scale linearly with N and with H_KV: GQA 4:1 needs 25 %, MQA 32:1 3.1 % of MHA.
+
+Kernel comparison, GQA 4:1, N=16384, 1 layer (MHA reference 1.862 ms):
+  repeat_interleave (copies K,V to 32 heads)      5.893 ms   ( 3.17 x MHA)
+  5-D broadcasting matmul (implicit expand)       7.279 ms   ( 3.91 x MHA)
+  folded grouped matmul (no copy)                 1.387 ms   ( 0.74 x MHA)
+Fastest GQA kernel here: grouped. A GQA kernel is only faster than MHA if it reads each cached KV head once; kernels that materialise copies spend the saved bandwidth on memory copies.
+
+====================================================================================================
+KV-CACHE DENIAL-OF-SERVICE SIMULATION (80 GB GPU, LLaMA-3-8B-like model)
+====================================================================================================
+GPU 80 GB - weights 16.1 GB (8.03B params, fp16) - runtime overhead 4 GB = 59.9 GB for KV caches
+Variant                  |  KV/token | 1 session @65,536 | sessions to OOM | paged, 2,048 used
+----------------------------------------------------------------------------------------------
+MHA 32:32                |    512 KiB |          34.36 GB |               1 |                55
+GQA 4:1                  |    128 KiB |           8.59 GB |               6 |               223
+MQA 32:1                 |     16 KiB |           1.07 GB |              55 |             1,786
+MLA (d_c=512, +64 RoPE)  |     36 KiB |           2.42 GB |              24 |               793
+Sessions to OOM: concurrent sessions that each reserve the maximum context (contiguous pre-allocation).
+The (N+1)-th session triggers CUDA OOM. 'paged': PagedAttention allocates 16-token blocks only for tokens
+actually present; an attacker who requests 65,536 tokens but uses 2,048 no longer exhausts memory.
+
+====================================================================================================
+SUMMARY
+====================================================================================================
+[PASS] All Part 3 checks passed - KV-cache transceiver optimised.

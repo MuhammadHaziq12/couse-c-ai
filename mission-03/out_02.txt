@@ -1,0 +1,58 @@
+USSE NOOSPHERE - Mission 03 Part 2 - RoPE Positional Engine
+PyTorch 2.14.1+cu130
+
+==============================================================================
+TEST 1: RoPE is a pure rotation (norm-preserving, position 0 = identity)
+==============================================================================
+max | ||RoPE(x)|| - ||x|| | = 1.78e-15;  max |RoPE(x, 0) - x| = 0.00e+00
+theta_j = 10000^(-2j/d): theta_0 = 1.0000 rad/token ... theta_31 = 0.000133 rad/token
+[PASS] Rotation preserves vector length; only the angle (position) changes.
+
+==============================================================================
+TEST 2: Relative-shift invariance  <RoPE(q,m),RoPE(k,n)> = <RoPE(q,m+delta),RoPE(k,n+delta)>
+==============================================================================
+    m     n  delta |     <q_m, k_n> |  <q_(m+d), k_(n+d)> |    |diff|
+----------------------------------------------------------------------
+   10    25     40 |     9.83936823 |          9.83936823 |   1.1e-14
+    0     7   1000 |    10.12857094 |         10.12857094 |   9.2e-14
+  300    12   2500 |    18.93865917 |         18.93865917 |   1.6e-13
+ 3000  3001      1 |     8.09521896 |          8.09521896 |   2.2e-13
+    5     5   3333 |    10.50023169 |         10.50023169 |   1.8e-15
+
+Worst |diff| over 505 (m, n, delta) triples (float64): 8.25e-13
+Closed form g(q, k, m-n) = Re sum q_j conj(k_j) e^(i(m-n)theta_j) = 9.83936823  vs RoPE dot 9.83936823
+Contrast - additive sinusoidal PE: <q+p10, k+p25> = 36.1856 vs <q+p50, k+p65> = 38.5628 (diff 2.377)
+[PASS] RoPE scores depend only on m - n; additive absolute embeddings do not have this property.
+
+==============================================================================
+TEST 3: Context-length extrapolation - numerical precision at large absolute positions
+==============================================================================
+Fixed relative offset m - n = 15. Reference: positions (0, 15) in float64.
+ absolute position m |  float64 |error| |  float32 |error|
+------------------------------------------------------------
+                   0 |         0.00e+00 |         2.98e-07
+               1,000 |         1.38e-13 |         5.64e-05
+              10,000 |         2.90e-13 |         1.87e-04
+             100,000 |         5.30e-12 |         2.23e-03
+           1,000,000 |         9.77e-11 |         1.09e-01
+Exact in theory, but float32 angles m*theta_j lose precision as m grows (float32 spacing near 1e6 is 0.0625 rad): long-context RoPE needs float32/64 angle computation or position scaling (e.g. Position Interpolation, NTK-aware scaling, YaRN) to extrapolate beyond the trained length.
+
+==============================================================================
+TEST 4: Attention decay with distance - RoPE vs. ALiBi
+==============================================================================
+ distance | RoPE logit |   ALiBi m=1/2 |  ALiBi m=1/16 | ALiBi m=1/256
+        0 |      8.000 |         8.000 |         8.000 |         8.000
+        1 |      7.762 |         7.500 |         7.938 |         7.996
+        4 |      6.073 |         6.000 |         7.750 |         7.984
+       16 |      4.963 |         0.000 |         7.000 |         7.938
+       64 |      3.815 |       -24.000 |         4.000 |         7.750
+      128 |      2.662 |       -56.000 |         0.000 |         7.500
+      256 |      2.566 |      -120.000 |        -8.000 |         7.000
+      511 |      1.691 |      -247.500 |       -23.938 |         6.004
+RoPE: smooth, oscillating long-term decay (no hard penalty). ALiBi: strictly linear penalty -m*distance.
+[ok] plot written -> /content/squad-solution/mission-03/rope_vs_alibi_decay.png
+
+==============================================================================
+SUMMARY
+==============================================================================
+[PASS] All Part 2 checks passed - RoPE engine verified.

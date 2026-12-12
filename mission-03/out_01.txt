@@ -1,0 +1,47 @@
+USSE NOOSPHERE - Mission 03 Part 1 - Multi-Head Self-Attention Core
+PyTorch 2.14.1+cu130 | device: cpu
+
+==============================================================================
+TEST 1: Variance preservation of the 1/sqrt(d_k) scaling
+==============================================================================
+   d_k |  Var(q.k) unscaled | expected | Var scaled | max softmax (unscaled) | max softmax (scaled)
+----------------------------------------------------------------------------------------------------
+    16 |             16.311 |       16 |     1.0195 |                 0.5258 |               0.0691
+    64 |             64.030 |       64 |     1.0005 |                 0.7716 |               0.0687
+   256 |            255.447 |      256 |     0.9978 |                 0.8860 |               0.0680
+  1024 |           1023.974 |     1024 |     1.0000 |                 0.9413 |               0.0685
+Inputs: mean +0.0000, variance 1.0000 (zero mean, unit variance)
+[PASS] Scaled scores keep unit variance for every d_k; unscaled scores grow like d_k and push the softmax towards one-hot rows (vanishing gradients).
+
+==============================================================================
+TEST 2: Multi-head reshaping == explicit per-head computation
+==============================================================================
+shapes: input (2, 10, 64) -> output (2, 10, 64), attention (2, 4, 10, 10)
+max |vectorised - per-head loop| = 0.00e+00
+[PASS] (B, N, h, d_k) -> (B, h, N, d_k) reshaping is correct.
+
+==============================================================================
+TEST 3: Causal masking (-inf above the diagonal)
+==============================================================================
+Mask for N=5 (0 = visible, -inf = blocked):
+tensor([[0., -inf, -inf, -inf, -inf],
+        [0., 0., -inf, -inf, -inf],
+        [0., 0., 0., -inf, -inf],
+        [0., 0., 0., 0., -inf],
+        [0., 0., 0., 0., 0.]])
+max attention weight above diagonal = 0.0e+00;  max |row sum - 1| = 1.2e-07
+max change of outputs 0..4 after editing tokens 5..7 = 0.0e+00
+[PASS] No information flows from future tokens: valid for autoregressive decoding.
+
+==============================================================================
+TEST 4: Agreement with PyTorch's reference scaled_dot_product_attention
+==============================================================================
+max |ours - reference| = 1.79e-07
+[PASS] From-scratch attention matches the reference implementation.
+
+==============================================================================
+SUMMARY
+==============================================================================
+Demo forward pass: output (2, 16, 256), attention (2, 4, 16, 16)
+Parameters: 262,144 (4 x d_model^2 = 262,144)
+[PASS] All Part 1 checks passed - Subsystem 03 attention matrix stabilised.
