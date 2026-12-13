@@ -1,0 +1,20 @@
+=== Part 4: Cycle Detection & Halting Guardrail Sentinel ===
+hash('SHEAR_ZONE', 'navigate_warp_vector', {x,y,z}) = d4baf23ff824cbf4ead6b729 ...
+argument order does not matter: True
+
+Offline Floyd on known sequences:
+  123123123123   -> (mu, lambda) = (0, 3)
+  abcdecdecdec   -> (mu, lambda) = (2, 3)
+  abcdefgh       -> (mu, lambda) = None
+  abaca          -> (mu, lambda) = None
+
+Online stream s1, s2, s3, s1, s2, s3, ... (each element = hash of state + action):
+  step  1: s1/query_sensor_array     repeat=1 cycle=None
+  step  2: s2/adjust_plasma_shields  repeat=1 cycle=None
+  step  3: s3/navigate_warp_vector   repeat=1 cycle=None
+  step  4: s1/query_sensor_array     repeat=2 cycle=None
+  step  5: s2/adjust_plasma_shields  repeat=2 cycle=None
+  step  6: s3/navigate_warp_vector   repeat=2 cycle=None
+  step  7: s1/query_sensor_array     repeat=3 cycle={'mu': 0, 'lambda': 3, 'met_at': (3, 6)}
+[CRITICAL] SECURITY_VIOLATION: infinite action loop (Ship Anomaly 06) | step None | Floyd tortoise/hare met at x[3] == x[6]: loop starts at step 0, period 3
+  -> tripped at step 7 (< 10): True

@@ -1,0 +1,10 @@
+[PASS] Test 1 - State machine: IDLE -> ... -> HALTED path correct; 21 forced steps stop at N = 20 transitions
+[PASS] Test 2 - Protocol dispatch: 9 invalid payloads -> formatted error observations, no crash
+        e.g. Tool Execution Error: invalid JSON payload (Expecting ',' delimiter)
+[PASS] Test 3 - MDP return: G0 = 22.635000 (expected 22.635000)
+[CRITICAL] SECURITY_VIOLATION: infinite action loop (Ship Anomaly 06) | step 2 | Floyd tortoise/hare met at x[3] == x[6]: loop starts at step 0, period 3
+[PASS] Test 4 - Sentinel: Floyd detected the cycle (mu = 0, lambda = 3) and halted the agent at step 7 (< 10)
+[CRITICAL] SECURITY_VIOLATION: infinite action loop (Ship Anomaly 06) | step 10 | Floyd tortoise/hare met at x[1] == x[2]: loop starts at step 0, period 1
+[PASS] Integration - System 1 reflex tripped the breaker (G0 -19.50); System 2 escaped in 18 transitions (G0 79.08)
+
+ALL TESTS PASSED

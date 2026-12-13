@@ -1,0 +1,14 @@
+=== Part 2: Tool Protocol & Action Dispatcher ===
+- valid sensor query                     -> Observation: [escape_corridor] Clear gravitational corridor along heading [-0.85, 0.52, 0.05]; radiation moderate.
+- valid warp vector                      -> Observation: Warp heading locked to unit vector [-0.852, +0.521, +0.050] (|v| = 0.998).
+- negative shields -> ValueError in tool -> Tool Execution Error: ValueError: negative shield intensity (-20%) is physically impossible; valid range is 0-100
+- broken JSON                            -> Tool Execution Error: invalid JSON payload (Expecting ',' delimiter)
+- string where integer expected          -> Tool Execution Error: schema validation failed - adjust_plasma_shields.arguments.intensity: expected integer, got str ('80')
+- bool is not an integer                 -> Tool Execution Error: schema validation failed - adjust_plasma_shields.arguments.intensity: expected integer, got bool (True)
+- missing + extra argument               -> Tool Execution Error: schema validation failed - navigate_warp_vector.arguments: missing required property 'z'; navigate_warp_vector.arguments: unexpected property 'w'
+- unknown tool                           -> Tool Execution Error: malformed tool call - $.tool: 'fire_photon_torpedo' is not one of ['adjust_plasma_shields', 'navigate_warp_vector', 'query_sensor_array']
+- zero vector -> ValueError in tool      -> Tool Execution Error: ValueError: zero warp vector: a heading needs a direction
+- injection-looking target               -> Tool Execution Error: schema validation failed - query_sensor_array.arguments.target: 'core; rm -rf /' does not match pattern ^[A-Za-z0-9_\- ]+$
+- valid shields                          -> Observation: Plasma shield harmonics set to 80%.
+
+11 calls dispatched: 3 succeeded, 8 returned error observations, 0 exceptions escaped.

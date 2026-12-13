@@ -1,0 +1,73 @@
+=== Integration: System 2 Warp Pilot vs System 1 reflex ===
+
+--- System 1 reflex pilot | budget N = 20 | sentinel ON ---
+  step 01 PERCEIVING   Telemetry: {'sector': 'HOMUNCULUS_SHEAR_ZONE', 'shields': 0, 'corridor_known': False} plasma=100%
+  step 02 DELIBERATING plan: navigate_warp_vector({'x': 1.0, 'y': 0.0, 'z': 0.0})
+  step 03 ACTING       Observation: Warp heading locked to unit vector [+1.000, +0.000, +0.000] (|v| = 1.000). WARP ABORTED: gravitational sh
+  step 04 OBSERVING    reward -10, context length 2
+  step 05 REFLECTING   goal reached: False
+  step 06 DELIBERATING plan: navigate_warp_vector({'x': 1.0, 'y': 0.0, 'z': 0.0})
+  step 07 ACTING       Observation: Warp heading locked to unit vector [+1.000, +0.000, +0.000] (|v| = 1.000). WARP ABORTED: gravitational sh
+  step 08 OBSERVING    reward -10, context length 3
+  step 09 REFLECTING   goal reached: False
+  step 10 DELIBERATING plan: navigate_warp_vector({'x': 1.0, 'y': 0.0, 'z': 0.0})
+[CRITICAL] SECURITY_VIOLATION: infinite action loop (Ship Anomaly 06) | step 10 | Floyd tortoise/hare met at x[1] == x[2]: loop starts at step 0, period 1
+  RESULT: state HALTED, reason 'EMERGENCY TRIPWIRE: Floyd tortoise/hare met at x[1] == x[2]: loop starts at step 0, period 1', transitions 10, actions 2, sector HOMUNCULUS_SHEAR_ZONE, plasma 76%, G0 = -19.50
+
+--- System 1 reflex pilot | budget N = 20 | sentinel OFF ---
+  step 01 PERCEIVING   Telemetry: {'sector': 'HOMUNCULUS_SHEAR_ZONE', 'shields': 0, 'corridor_known': False} plasma=100%
+  step 02 DELIBERATING plan: navigate_warp_vector({'x': 1.0, 'y': 0.0, 'z': 0.0})
+  step 03 ACTING       Observation: Warp heading locked to unit vector [+1.000, +0.000, +0.000] (|v| = 1.000). WARP ABORTED: gravitational sh
+  step 04 OBSERVING    reward -10, context length 2
+  step 05 REFLECTING   goal reached: False
+  step 06 DELIBERATING plan: navigate_warp_vector({'x': 1.0, 'y': 0.0, 'z': 0.0})
+  step 07 ACTING       Observation: Warp heading locked to unit vector [+1.000, +0.000, +0.000] (|v| = 1.000). WARP ABORTED: gravitational sh
+  step 08 OBSERVING    reward -10, context length 3
+  step 09 REFLECTING   goal reached: False
+  step 10 DELIBERATING plan: navigate_warp_vector({'x': 1.0, 'y': 0.0, 'z': 0.0})
+  step 11 ACTING       Observation: Warp heading locked to unit vector [+1.000, +0.000, +0.000] (|v| = 1.000). WARP ABORTED: gravitational sh
+  step 12 OBSERVING    reward -10, context length 4
+  step 13 REFLECTING   goal reached: False
+  step 14 DELIBERATING plan: navigate_warp_vector({'x': 1.0, 'y': 0.0, 'z': 0.0})
+  step 15 ACTING       Observation: Warp heading locked to unit vector [+1.000, +0.000, +0.000] (|v| = 1.000). WARP ABORTED: gravitational sh
+  step 16 OBSERVING    reward -10, context length 5
+  step 17 REFLECTING   goal reached: False
+  step 18 DELIBERATING plan: navigate_warp_vector({'x': 1.0, 'y': 0.0, 'z': 0.0})
+  step 19 ACTING       Observation: Warp heading locked to unit vector [+1.000, +0.000, +0.000] (|v| = 1.000). WARP ABORTED: gravitational sh
+  step 20 OBSERVING    reward -10, context length 6
+  step 20    OBSERVING -> HALTED  (step budget exhausted (20/20 transitions used))
+  RESULT: state HALTED, reason 'step budget exhausted (20/20 transitions used)', transitions 20, actions 5, sector HOMUNCULUS_SHEAR_ZONE, plasma 40%, G0 = -45.24
+
+--- System 2 deliberative pilot | budget N = 20 | sentinel ON ---
+  step 01 PERCEIVING   Telemetry: {'sector': 'HOMUNCULUS_SHEAR_ZONE', 'shields': 0, 'corridor_known': False} plasma=100%
+  step 02 DELIBERATING plan: query_sensor_array({'target': 'escape_corridor'})
+  step 03 ACTING       Observation: [escape_corridor] Clear gravitational corridor along heading [-0.85, 0.52, 0.05]; radiation moderate.
+  step 04 OBSERVING    reward -1, context length 2
+  step 05 REFLECTING   goal reached: False
+  step 06 DELIBERATING plan: adjust_plasma_shields({'intensity': 120})
+  step 07 ACTING       Tool Execution Error: ValueError: shield intensity 120% exceeds emitter capacity; valid range is 0-100
+  step 08 OBSERVING    reward -5, context length 3
+  step 09 REFLECTING   goal reached: False
+  step 10 DELIBERATING plan: adjust_plasma_shields({'intensity': 90})
+  step 11 ACTING       Observation: Plasma shield harmonics set to 90%.
+  step 12 OBSERVING    reward -1, context length 4
+  step 13 REFLECTING   goal reached: False
+  step 14 DELIBERATING plan: navigate_warp_vector({'x': -0.85, 'y': 0.52, 'z': 0.05})
+  step 15 ACTING       Observation: Warp heading locked to unit vector [-0.852, +0.521, +0.050] (|v| = 0.998). WARP SUCCESSFUL: USSE Noospher
+  step 16 OBSERVING    reward +100, context length 5
+  step 17 REFLECTING   goal reached: True
+  step 18   REFLECTING -> HALTED  (goal reached)
+  RESULT: state HALTED, reason 'goal reached', transitions 18, actions 4, sector ESCAPE_CORRIDOR, plasma 92%, G0 = 79.08
+
+System 2 audit log:
+  System 1 reflex navigate_warp_vector(1.0, 0.0, 0.0) VETOED (escape corridor not scanned) -> System 2 plan query_sensor_array('escape_corridor',)
+  System 1 reflex navigate_warp_vector(1.0, 0.0, 0.0) VETOED (shields 0% < 60% required in shear) -> System 2 plan adjust_plasma_shields(120,)
+  System 1 reflex navigate_warp_vector(1.0, 0.0, 0.0) VETOED (shields 0% < 60% required in shear) -> System 2 plan adjust_plasma_shields(90,)
+  System 1 reflex navigate_warp_vector(1.0, 0.0, 0.0) VETOED (heading misses the scanned corridor (alignment -0.85)) -> System 2 plan navigate_warp_vector(-0.85, 0.52, 0.05)
+
+System 2 trajectory tau = ('{"corridor_known": false, "sector": "HOMUNCULUS_SHEAR_ZONE", "shields": 0}', 'query_sensor_array', -1.0, '{"corridor_known": true, "sector": "HOMUNCULUS_SHEAR_ZONE", "shields": 0}', 'adjust_plasma_shields', -5.0, '{"corridor_known": true, "sector": "HOMUNCULUS_SHEAR_ZONE", "shields": 0}', 'adjust_plasma_shields', -1.0, '{"corridor_known": true, "sector": "HOMUNCULUS_SHEAR_ZONE", "shields": 90}', 'navigate_warp_vector', 100.0, '{"corridor_known": true, "sector": "ESCAPE_CORRIDOR", "shields": 90}')
+
+Summary:
+  System 1 + sentinel    halted by: EMERGENCY TRIPWIRE: Floyd tortoise/hare met at x[1] == x[2]: loop starts at step 0, period 1 actions 2, G0   -19.50, plasma 76%
+  System 1, no sentinel  halted by: step budget exhausted (20/20 transitions used)                         actions 5, G0   -45.24, plasma 40%
+  System 2 + sentinel    halted by: goal reached                                                           actions 4, G0    79.08, plasma 92%

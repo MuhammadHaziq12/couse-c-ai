@@ -1,0 +1,21 @@
+=== Part 1: Agent State Machine ===
+States: ['IDLE', 'PERCEIVING', 'DELIBERATING', 'ACTING', 'OBSERVING', 'REFLECTING', 'HALTED']
+
+Demo A - two deliberation cycles, then the goal is reached:
+  step 01: IDLE         -> PERCEIVING   
+  step 02: PERCEIVING   -> DELIBERATING 
+  step 03: DELIBERATING -> ACTING       
+  step 04: ACTING       -> OBSERVING    
+  step 05: OBSERVING    -> REFLECTING   
+  step 06: REFLECTING   -> DELIBERATING 
+  step 07: DELIBERATING -> ACTING       
+  step 08: ACTING       -> OBSERVING    
+  step 09: OBSERVING    -> REFLECTING   
+  step 10: REFLECTING   -> HALTED       
+-> HALTED after 10 transitions, reason: goal reached
+
+Demo B - goal never reached, budget N = 20, step() called 25 times:
+-> state HALTED, transitions executed 20, reason: step budget exhausted (20/20 transitions used)
+   last 3 history entries: [{'step': 19, 'from': 'DELIBERATING', 'to': 'ACTING', 'note': ''}, {'step': 20, 'from': 'ACTING', 'to': 'OBSERVING', 'note': ''}, {'step': 20, 'from': 'OBSERVING', 'to': 'HALTED', 'note': '[FORCED HALT] step budget exhausted (20/20 transitions used)'}]
+
+Demo C - budget above the cap is rejected: max_steps must be an integer in [1, 20], got 50

@@ -1,0 +1,42 @@
+=== Part 3: MDP Trajectory Logger & Empirical Return Evaluator ===
+tau = ('s0', 'a0', 10.0, 's1', 'a1', 0.0, 's2', 'a2', -5.0, 's3', 'a3', 20.0, 's4')
+G0 = 10 + 0.95*0 + 0.95^2*(-5) + 0.95^3*20 = 10 + 0 - 4.5125 + 17.1475 = 22.6350
+returns-to-go G_t = [22.635, 13.3, 14.0, 20.0] (G_0 equals the direct sum)
+
+Historical dataset: 3000 logged jumps through the Homunculus Nebula
+
+P_hat(s' | s, a = long_jump)
+s        N(s,a)   OUTER    DUST   SHEAR    CORE  ESCAPE  BREACH   row sum
+OUTER       390   0.118   0.000   0.582   0.300   0.000   0.000   1.000
+DUST        281   0.000   0.000   0.174   0.470   0.356   0.000   1.000
+SHEAR       267   0.000   0.000   0.184   0.000   0.528   0.288   1.000
+CORE        105   0.000   0.000   0.143   0.000   0.295   0.562   1.000
+
+P_hat(s' | s, a = short_jump)
+s        N(s,a)   OUTER    DUST   SHEAR    CORE  ESCAPE  BREACH   row sum
+OUTER       348   0.213   0.787   0.000   0.000   0.000   0.000   1.000
+DUST        266   0.000   0.421   0.579   0.000   0.000   0.000   1.000
+SHEAR       280   0.000   0.407   0.314   0.000   0.279   0.000   1.000
+CORE         97   0.000   0.000   0.515   0.247   0.000   0.237   1.000
+
+P_hat(s' | s, a = shielded_drift)
+s        N(s,a)   OUTER    DUST   SHEAR    CORE  ESCAPE  BREACH   row sum
+OUTER       361   0.499   0.501   0.000   0.000   0.000   0.000   1.000
+DUST        249   0.000   0.462   0.000   0.000   0.538   0.000   1.000
+SHEAR       259   0.000   0.000   0.521   0.000   0.479   0.000   1.000
+CORE         97   0.000   0.000   0.402   0.268   0.000   0.330   1.000
+
+max |P_hat - P_true| over all entries = 0.080 (sampling error shrinks ~ 1/sqrt(N(s,a)))
+
+Success probability P_hat(ESCAPE | s, a) / risk P_hat(BREACH | s, a):
+  OUTER  long_jump: 0.00/0.00  short_jump: 0.00/0.00  shielded_drift: 0.00/0.00
+  DUST   long_jump: 0.36/0.00  short_jump: 0.00/0.00  shielded_drift: 0.54/0.00
+  SHEAR  long_jump: 0.53/0.29  short_jump: 0.28/0.00  shielded_drift: 0.48/0.00
+  CORE   long_jump: 0.30/0.56  short_jump: 0.00/0.24  shielded_drift: 0.00/0.33
+
+Policy comparison (both derived from the ESTIMATED model, evaluated in the TRUE nebula, 5000 episodes):
+  System 1 greedy (max immediate reward)           mean G0 =   60.72 | escape 85.2% | hull breach 14.8%
+      policy: OUTER->long_jump, DUST->shielded_drift, SHEAR->shielded_drift, CORE->short_jump
+  System 2 planning (value iteration, gamma 0.95)  mean G0 =   82.41 | escape 100.0% | hull breach 0.0%
+      policy: OUTER->short_jump, DUST->shielded_drift, SHEAR->short_jump, CORE->short_jump
+  V*(s) = OUTER 81.9, DUST 88.8, SHEAR 87.2, CORE 14.5
