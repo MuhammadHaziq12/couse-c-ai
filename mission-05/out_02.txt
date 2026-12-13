@@ -1,0 +1,83 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+USSE NOOSPHERE - Mission 05 Part 2 - BM25 + Reciprocal Rank Fusion
+corpus: 54 chunks (32 from Document C, 22 distractor logs)
+
+==========================================================================================
+TEST 1: BM25 scoring engine (k1 = 1.5, b = 0.75)
+==========================================================================================
+tokens doc0: ['plasma', 'containment', 'protocol', 'alpha-9', 'plasma']  (codes stay whole: 'alpha-9' != 'alpha-7')
+BM25(doc0, 'plasma ALPHA-9') = 1.835262; hand calculation = 1.835262
+term-frequency saturation, score for tf = 1, 2, 4, 8, 32: 1.204, 1.554, 1.875, 2.174, 2.662  (bounded by IDF x (k1 + 1))
+length normalisation: same tf = 1, short doc 1.071 > long doc 0.337
+[PASS] BM25 matches the formula, saturates in tf and penalises long documents.
+
+==========================================================================================
+TEST 2: Reciprocal Rank Fusion (k = 60)
+==========================================================================================
+dense = [7, 3, 5, 1], sparse = [9, 5, 3, 8] -> d3:0.03200, d5:0.03200, d7:0.01639, d9:0.01639, d1:0.01562, d8:0.01562
+top-1 in one list only: 1/61 = 0.01639; rank 2 + rank 3 in both: 1/62 + 1/63 = 0.03200
+[PASS] Documents both retrievers agree on beat a single first place: k = 60 damps the head of each list.
+
+==========================================================================================
+TEST 3: Building the dual-path index
+==========================================================================================
+
+Loading weights: 100%|##########| 199/199
+Loading weights: 100%|##########| 199/199
+dense path : BAAI/bge-base-en-v1.5 (768-d bi-encoder) -> our HNSW index (Part 1), 54 vectors
+sparse path: BM25 inverted index, 874 distinct terms, avgdl = 27.5 tokens
+
+==========================================================================================
+TEST 4: Evaluation benchmark - conceptual vs exact-code vs mixed queries
+==========================================================================================
+ # group      query                                                          dense  BM25   RRF
+ 1 conceptual How is the hardware holding the AI's neural network weights ke     2     4     1
+ 2 conceptual Why did the ship's assistant start making things up right afte     2     3     2
+ 3 conceptual Which algorithm splits the knowledge graph into separate group     1     2     1
+ 4 conceptual How fast does the collapsed star at the centre of the nebula r     1     3     1
+ 5 conceptual What must the assistant reply when an answer cannot be found i     2     1     1
+ 6 conceptual How do we keep the deflectors from resonating with the spinnin     2     -     4
+ 7 conceptual When does the generator switch to a different source document      1     1     1
+ 8 conceptual How much quicker is the layered graph index than checking ever     1     2     1
+ 9 exact      PR-882-HEX                                                         1     1     1
+10 exact      VALVE-CRYO-404-Z                                                   2     1     1
+11 exact      ZK-LUHMANN-89                                                      2     1     1
+12 exact      ALPHA-9                                                            1     1     1
+13 exact      MAG-SHIELD-77B                                                     1     1     1
+14 exact      BUOY-TAURUS-DEAD-09                                                1     1     1
+15 exact      TRANSCRIPT-SEC05-1054-A                                            1     1     1
+16 exact      NOOSPHERE-TECH-SEC05-REV4.2                                        1     1     1
+17 mixed      What happens when core temperature exceeds the ALPHA-9 limit?      1     1     1
+18 mixed      Where is VALVE-CRYO-404-Z physically located on the ship?          2     1     1
+19 mixed      Why must PR-882-HEX never be replaced by the hallucinated flig     1     1     1
+20 mixed      What does ZK-LUHMANN-89 re-index in the long-term archive?         1     1     1
+(numbers = rank of the first relevant chunk, '-' = not in the top 20)
+
+group      method   Hit@1  Recall@3    MRR
+conceptual dense     0.50      0.85   0.75
+conceptual BM25      0.25      0.60   0.49
+conceptual RRF       0.75      0.73   0.84
+exact      dense     0.75      1.00   0.88
+exact      BM25      1.00      1.00   1.00
+exact      RRF       1.00      1.00   1.00
+mixed      dense     0.75      1.00   0.88
+mixed      BM25      1.00      1.00   1.00
+mixed      RRF       1.00      1.00   1.00
+ALL        dense     0.65      0.94   0.82
+ALL        BM25      0.70      0.84   0.80
+ALL        RRF       0.90      0.89   0.94
+
+==========================================================================================
+TEST 5: Why the exact codes need the sparse path - near-miss serial numbers
+==========================================================================================
+query VALVE-CRYO-404-Z  dense cos: correct +0.664 vs near-miss VALVE-CRYO-404-Y +0.693 | BM25: correct 3.26 vs near-miss 0.00
+query PR-882-HEX        dense cos: correct +0.653 vs near-miss PR-828-HEX +0.505 | BM25: correct 3.70 vs near-miss 0.00
+query ALPHA-9           dense cos: correct +0.633 vs near-miss ALPHA-7 +0.431 | BM25: correct 3.16 vs near-miss 0.00
+
+==========================================================================================
+SUMMARY
+==========================================================================================
+[INFO] dense model: BAAI/bge-base-en-v1.5 (768-d bi-encoder)
+[PASS] conceptual queries: dense MRR 0.75 vs BM25 0.49
+[PASS] exact serial codes: BM25 MRR 1.00 vs dense 0.88
+[PASS] hybrid RRF over all 20 queries: Hit@1 0.90, Recall@3 0.89, MRR 0.94 (best single retriever MRR 0.82)

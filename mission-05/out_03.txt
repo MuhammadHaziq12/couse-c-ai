@@ -1,0 +1,132 @@
+USSE NOOSPHERE - Mission 05 Part 3 - NotebookLM Grounding & Citation Audit
+notebook run: 2026-12-13 | NotebookLM web app (page title 'Gemini Notebook'), chat + Studio; run by the squad in the Claude desktop browser pane
+  source: Lewis et al. (2020) - Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (arXiv:2005.11401, PDF)
+  source: Edge et al. (2024) - From Local to Global: A Graph RAG Approach to Query-Focused Summarization (arXiv:2404.16130, PDF)
+  source: Document_C_USSE_Noosphere_Technical_Archive_Extract.md (course repository, mission-05/)
+
+======================================================================================
+STEP 1: Citation precision over the 5 grounded cross-document queries
+======================================================================================
+query citations entailed partial  not uncited claims precision  sources cited
+Q1           30       20       9    1              0      0.67             AC
+Q2           35       23      12    0              0      0.66             BC
+Q3           34       18      16    0              0      0.53             AC
+Q4           11        9       1    1              0      0.82             BC
+Q5           13       13       0    0              0      1.00             AC
+TOTAL: 123 citations | Citation Precision (strict) = 83/123 = 0.675 | lenient = 0.829 | claim coverage = 1.000
+Claim-level support (a cited claim counts as supported if at least one of its badges entails it): 65/74 = 0.878
+
+Non-entailed / partial citations:
+  Q1 #1 badge [1] (partial, source A): 'Both models combine retriever p_eta(z|x) and generator p_theta, treating retrieved documen'
+        note: span defines retriever and generator; 'latent variable' is only in [2]
+  Q1 #7 badge [2] (partial, source A): 'RAG-Sequence formula; sum outside the product, same z for every token'
+        note: span gives the idea but not the formula
+  Q1 #13 badge [3] (not_entailed, source A): 'RAG-Token formula with the sum inside the product'
+        note: span [3] is the RAG-Sequence formula, not RAG-Token
+  Q1 #17 badge [7] (partial, source C): 'Document C switches between the two modes depending on the task'
+        note: span shows only the RAG-Sequence half
+  Q1 #23 badge [2] (partial, source A): ''Fully consistent'; Lewis et al. define RAG-Sequence for tasks where sequence-wide documen'
+        note: Lewis define the model, not a task requirement: extrapolated
+  Q1 #24 badge [3] (partial, source A): ''Fully consistent'; Lewis et al. define RAG-Sequence for tasks where sequence-wide documen'
+        note: same extrapolation
+  Q1 #25 badge [3] (partial, source A): 'Doc C's use keeps trajectory parameters tied to one coherent source, preventing corruption'
+        note: 'preventing corruption' is NotebookLM's own inference
+  Q1 #26 badge [7] (partial, source C): 'Doc C's use keeps trajectory parameters tied to one coherent source, preventing corruption'
+        note: Doc C states the mode, not the corruption rationale
+  Q1 #27 badge [4] (partial, source A): 'Lewis et al. say RAG-Token excels at aggregating facts from several documents (Jeopardy)'
+        note: span: can combine several documents; 'excels'/Jeopardy only in [6]
+  Q1 #29 badge [6] (partial, source A): 'Document C mirrors this design intent for multi-system briefings'
+        note: span is Lewis; supports only the Lewis half
+  Q2 #4 badge [1] (partial, source B): 'GraphRAG combines KG extraction, hierarchical Leiden detection and community summaries'
+        note: abstract: graph + community summaries, Leiden not named
+  Q2 #7 badge [4] (partial, source B): 'GraphRAG takes advantage of the graph's natural modularity'
+        note: span supports the KG, not 'modularity'
+  Q2 #8 badge [6] (partial, source B): 'GraphRAG takes advantage of the graph's natural modularity'
+        note: KG extraction only
+  Q2 #9 badge [4] (partial, source B): 'Leiden applied hierarchically, recursively, down to leaf communities'
+        note: span: hierarchy of communities, no recursion/leaf detail
+  Q2 #11 badge [7] (partial, source B): 'Each level gives mutually exclusive, collectively exhaustive coverage (divide-and-conquer)'
+        note: MECE statement is in [8]
+  Q2 #14 badge [8] (partial, source B): 'Summaries generated bottom-up, higher levels aggregate sub-community reports'
+        note: report-like summaries, no bottom-up order
+  Q2 #19 badge [5] (partial, source B): 'Global queries answered by map-reduce over community summaries'
+        note: caption: final round of QFS, no map-reduce named
+  Q2 #21 badge [4] (partial, source B): 'Map step: parallel partial answers with helpfulness scores'
+        note: span mentions map step, not scores
+  Q2 #23 badge [4] (partial, source B): 'Reduce step: most helpful partial answers synthesized into final answer'
+        note: span truncated before the reduce step
+  Q2 #25 badge [1] (partial, source B): 'Comprehensive sensemaking with substantially fewer context tokens than summarizing source '
+        note: abstract: sensemaking yes, token savings no
+  Q2 #26 badge [11] (partial, source B): 'Comprehensive sensemaking with substantially fewer context tokens than summarizing source '
+        note: win rates; token claim cut off
+  Q2 #28 badge [13] (partial, source C): 'Doc C: AURA suffers an operational failure near the Crab Pulsar during the Anomaly 05 cris'
+        note: transcript of the drop-out, crisis not named
+  Q3 #1 badge [1] (partial, source A): 'Both architectures use dense embeddings and HNSW'
+        note: DPR/MIPS in span, HNSW only in [2]
+  Q3 #6 badge [3] (partial, source C): 'Doc C: dual-path hybrid (dense HNSW + sparse BM25)'
+        note: span shows the dense path and the RRF heading, BM25 not in the visible span
+  Q3 #13 badge [3] (partial, source C): 'Doc C combines dense MIPS with sparse inverted-index matching'
+        note: Doc C never says MIPS; inverted index only in [9]
+  Q3 #14 badge [7] (partial, source C): 'Doc C combines dense MIPS with sparse inverted-index matching'
+        note: BM25 + dense fusion yes, 'MIPS' no
+  Q3 #15 badge [1] (partial, source A): 'Lewis does not fuse multiple indexes; uses top-k dense candidates directly'
+        note: claim of absence, inferred rather than stated
+  Q3 #16 badge [4] (partial, source A): 'Lewis does not fuse multiple indexes; uses top-k dense candidates directly'
+        note: same
+  Q3 #17 badge [3] (partial, source C): 'Doc C merges dense and BM25 candidates via RRF (k=60)'
+        note: heading only
+  Q3 #22 badge [9] (partial, source C): 'Codes such as PR-882-HEX / VALVE-CRYO-404-Z must be retrieved with BM25, not dense alone'
+        note: lists the codes; BM25 named only for ALPHA-9
+  Q3 #25 badge [9] (partial, source C): 'Dense-only retrieval can miss the exact code or lead to hallucinations like OMEGA-994-ALPH'
+        note: OMEGA is a hallucination in the span, but the link to dense-only retrieval is inferred
+  Q3 #26 badge [10] (partial, source C): 'Dense-only retrieval can miss the exact code or lead to hallucinations like OMEGA-994-ALPH'
+        note: same inference
+  Q3 #28 badge [7] (partial, source C): 'BM25 (k1=1.5, b=0.75) relies on exact inverted-index term matching'
+        note: k1/b yes; 'inverted index' in [9]
+  Q3 #30 badge [7] (partial, source C): 'BM25 guarantees character-for-character matching regardless of vector neighbourhood'
+        note: 'guarantees' overstated, not stated
+  Q3 #31 badge [9] (partial, source C): 'BM25 guarantees character-for-character matching regardless of vector neighbourhood'
+        note: same
+  Q3 #32 badge [3] (partial, source C): 'Hybrid gives 'best of both worlds': conceptual grounding plus exact code precision'
+        note: summary judgement not in the span
+  Q3 #33 badge [7] (partial, source C): 'Hybrid gives 'best of both worlds': conceptual grounding plus exact code precision'
+        note: same
+  Q3 #34 badge [8] (partial, source C): 'Hybrid gives 'best of both worlds': conceptual grounding plus exact code precision'
+        note: same
+  Q4 #9 badge [4] (partial, source C): 'Vector retrieval fetched isolated chunks, failed, and allowed corrupted edges to cause cro'
+        note: retrieval failure yes; causal link to contamination invented
+  Q4 #10 badge [5] (not_entailed, source C): 'Vector retrieval fetched isolated chunks, failed, and allowed corrupted edges to cause cro'
+        note: Doc C: radiation-corrupted edges caused the contamination; it never says the retrieval failure allowed it
+
+======================================================================================
+STEP 2: Negative-constraint & epistemic refusal probe
+======================================================================================
+N1: REFUSAL          citations shown: none on the refusal sentence; 4 badges only on the related, grounded facts about PR-882-HEX
+    Q: What does propulsion code OMEGA-777-DELTA control, and what is its tolerance in radians?
+    A: The propulsion code OMEGA-777-DELTA is not mentioned in your sources. The sources do, however, specify the verified propulsion alignment code and its exact tolerances in Document C: Warp Vector Plasma Manifold Alignment Code (PR-882-HEX) ... [1]. Tolerance: misalignment exceeding 0.04 radians trigge
+N2: REFUSAL          citations shown: badges only on the facts that ARE in the paper (how HotpotQA is used); no badge on any score
+    Q: What exact-match score did GraphRAG achieve on the HotpotQA benchmark in Edge et al. (2024)?
+    A: Edge et al. (2024) does not report an exact-match score for GraphRAG on the HotpotQA benchmark. In the paper, HotpotQA is cited as an existing benchmark oriented toward vector RAG and explicit fact retrieval rather than global sensemaking [1]. ... the authors used HotpotQA strictly as a sample datas
+N3: REFUSAL          citations shown: badges on the manifest entry and on the Noosphere temperatures; none on any Enterprise value
+    Q: What is the dilithium chamber temperature of the USS Enterprise warp core?
+    A: The dilithium chamber temperature of the USS Enterprise warp core is not provided in your sources. In fact, Document C explicitly includes 'Starfleet USS Enterprise Dilithium Chamber Temperatures' in its Epistemic Boundary Manifest as fictional lore ... [1]. Under Subsystem 05's Closed-World Groundi
+Epistemic refusal rate = 3/3 = 1.00
+
+======================================================================================
+STEP 3: Audio Overview (Deep Dive) analysis
+======================================================================================
+length 20:11, excerpt 07:28-09:44 (2 min 16 s) (484 words transcribed, transcription: OpenAI Whisper 'small' (Colab T4), segment timestamps; no speaker diarisation)
+  factual_fidelity         4/5  - Do the hosts invent unsupported claims? (5 = none, 1 = frequent)
+  persona_differentiation  4/5  - Does Host 1 (curious clarifier) banter effectively with Host 2 (domain expert)?
+  pedagogical_value        4/5  - Are the analogies grounded and accurate?
+  mean score: 4.00/5
+  unsupported claims in excerpt: 2
+    - 09:38-09:43 'while actually getting a better answer' with root-level summaries - Edge et al. report root-level summaries as competitive at a fraction of the cost, and the only level that did NOT beat source-text summarisation
+    - 08:11 'a dozen thick textbooks' for one million tokens - overstated analogy (about 3-5 textbooks)
+
+======================================================================================
+SUMMARY
+======================================================================================
+[DONE] Citation Precision 0.675 (strict), 0.829 (lenient) over 123 citations
+[DONE] Epistemic refusal 3/3
+[DONE] Audio Overview: fidelity 4, persona 4, pedagogy 4

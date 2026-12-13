@@ -1,0 +1,1309 @@
+{
+ "meta": {
+  "date": "2026-12-13",
+  "notebooklm_ui": "NotebookLM web app (page title 'Gemini Notebook'), chat + Studio; run by the squad in the Claude desktop browser pane",
+  "sources": [
+   "Lewis et al. (2020) - Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (arXiv:2005.11401, PDF)",
+   "Edge et al. (2024) - From Local to Global: A Graph RAG Approach to Query-Focused Summarization (arXiv:2404.16130, PDF)",
+   "Document_C_USSE_Noosphere_Technical_Archive_Extract.md (course repository, mission-05/)"
+  ],
+  "method": "Each answer's citation badges were expanded (collapsed '...' groups opened) and every badge was hovered to read the exact source span NotebookLM highlights. Verdict per badge: entailed = the span states the claim it is attached to; partial = the span supports only part of the claim or the claim adds an inference not in the span; not_entailed = the span does not support the claim."
+ },
+ "grounded_queries": [
+  {
+   "id": "Q1",
+   "query": "Document C says Subsystem 05 switches between RAG-Sequence and RAG-Token mode. Using Lewis et al., explain how the two models differ mathematically, and check whether Document C's use of each mode is consistent with that definition.",
+   "source_passages": {
+    "1": "A §2 Methods: RAG uses input x to retrieve documents z ... (i) a retriever p_eta(z|x) ... (ii) a generator p_theta(y_i|x,z,y_1:i-1)",
+    "2": "A §2: ... we treat the retrieved document as a latent variable. We propose two models that marginalize over the latent documents in different ways ... RAG-Sequence uses the same document to predict each target token. RAG-Token can predict each target token based on a different document.",
+    "3": "A §2.1: RAG-Sequence uses the same retrieved document to generate the complete sequence ... top K documents retrieved, generator produces the output sequence probability for each document, which are then marginalized; p_RAG-Sequence formula",
+    "4": "A §2.1: In the RAG-Token model we can draw a different latent document for each target token and marginalize accordingly. This allows the generator to choose content from several documents ... before marginalizing, and repeating the process with the following output token",
+    "5": "A §2.1: p_RAG-Token(y|x) = prod_i sum_z p_eta(z|x) p_theta(y_i|x,z,y_1:i-1); RAG-Sequence and RAG-Token equivalent for classification; §2.2 Retriever: DPR",
+    "6": "A §4: Jeopardy questions often contain two separate pieces of information, and RAG-Token may perform best because it can generate responses that combine content from several documents",
+    "7": "C §4.1-4.2: Hybrid Fusion RRF formula; 'When AURA generates a single atomic astrogation command ... RAG-Sequence mode, marginalizing over the same top-K documents across the entire generated command string'",
+    "8": "C §4.2: 'When AURA synthesizes a multi-system status briefing ... switches to RAG-Token mode ... shift document attention at every token'"
+   },
+   "citations": [
+    {
+     "n": 1,
+     "badge": "1",
+     "source": "A",
+     "claim_id": 1,
+     "claim": "Both models combine retriever p_eta(z|x) and generator p_theta, treating retrieved documents as latent variables",
+     "verdict": "partial",
+     "note": "span defines retriever and generator; 'latent variable' is only in [2]"
+    },
+    {
+     "n": 2,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 1,
+     "claim": "Both models combine retriever p_eta(z|x) and generator p_theta, treating retrieved documents as latent variables",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 3,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 2,
+     "claim": "They differ in where the marginalization over documents occurs",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 4,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 3,
+     "claim": "RAG-Sequence: a single retrieved document generates the entire output sequence",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 5,
+     "badge": "3",
+     "source": "A",
+     "claim_id": 3,
+     "claim": "RAG-Sequence: a single retrieved document generates the entire output sequence",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 6,
+     "badge": "3",
+     "source": "A",
+     "claim_id": 4,
+     "claim": "Sequence probability per document computed over all N tokens, then marginalized over top-K",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 7,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 5,
+     "claim": "RAG-Sequence formula; sum outside the product, same z for every token",
+     "verdict": "partial",
+     "note": "span gives the idea but not the formula"
+    },
+    {
+     "n": 8,
+     "badge": "3",
+     "source": "A",
+     "claim_id": 5,
+     "claim": "RAG-Sequence formula; sum outside the product, same z for every token",
+     "verdict": "entailed",
+     "note": "formula present in span"
+    },
+    {
+     "n": 9,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 6,
+     "claim": "RAG-Token: a different document may be drawn for each token",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 10,
+     "badge": "4",
+     "source": "A",
+     "claim_id": 6,
+     "claim": "RAG-Token: a different document may be drawn for each token",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 11,
+     "badge": "4",
+     "source": "A",
+     "claim_id": 7,
+     "claim": "RAG-Token marginalizes over top-K at each token before the next token",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 12,
+     "badge": "5",
+     "source": "A",
+     "claim_id": 7,
+     "claim": "RAG-Token marginalizes over top-K at each token before the next token",
+     "verdict": "entailed",
+     "note": "formal definition"
+    },
+    {
+     "n": 13,
+     "badge": "3",
+     "source": "A",
+     "claim_id": 8,
+     "claim": "RAG-Token formula with the sum inside the product",
+     "verdict": "not_entailed",
+     "note": "span [3] is the RAG-Sequence formula, not RAG-Token"
+    },
+    {
+     "n": 14,
+     "badge": "5",
+     "source": "A",
+     "claim_id": 8,
+     "claim": "RAG-Token formula with the sum inside the product",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 15,
+     "badge": "4",
+     "source": "A",
+     "claim_id": 9,
+     "claim": "Generator can switch document per token and combine several documents",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 16,
+     "badge": "6",
+     "source": "A",
+     "claim_id": 9,
+     "claim": "Generator can switch document per token and combine several documents",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 17,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 10,
+     "claim": "Document C switches between the two modes depending on the task",
+     "verdict": "partial",
+     "note": "span shows only the RAG-Sequence half"
+    },
+    {
+     "n": 18,
+     "badge": "8",
+     "source": "C",
+     "claim_id": 10,
+     "claim": "Document C switches between the two modes depending on the task",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 19,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 11,
+     "claim": "RAG-Sequence mode for a single atomic astrogation command",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 20,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 12,
+     "claim": "Marginalizes over the same top-K documents across the command string",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 21,
+     "badge": "8",
+     "source": "C",
+     "claim_id": 13,
+     "claim": "RAG-Token mode for multi-system briefings (PR-882-HEX, MAG-SHIELD-77B, life support)",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 22,
+     "badge": "8",
+     "source": "C",
+     "claim_id": 14,
+     "claim": "Shifts document attention at every token (valve code / spin rates)",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 23,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 15,
+     "claim": "'Fully consistent'; Lewis et al. define RAG-Sequence for tasks where sequence-wide document consistency is required",
+     "verdict": "partial",
+     "note": "Lewis define the model, not a task requirement: extrapolated"
+    },
+    {
+     "n": 24,
+     "badge": "3",
+     "source": "A",
+     "claim_id": 15,
+     "claim": "'Fully consistent'; Lewis et al. define RAG-Sequence for tasks where sequence-wide document consistency is required",
+     "verdict": "partial",
+     "note": "same extrapolation"
+    },
+    {
+     "n": 25,
+     "badge": "3",
+     "source": "A",
+     "claim_id": 16,
+     "claim": "Doc C's use keeps trajectory parameters tied to one coherent source, preventing corruption",
+     "verdict": "partial",
+     "note": "'preventing corruption' is NotebookLM's own inference"
+    },
+    {
+     "n": 26,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 16,
+     "claim": "Doc C's use keeps trajectory parameters tied to one coherent source, preventing corruption",
+     "verdict": "partial",
+     "note": "Doc C states the mode, not the corruption rationale"
+    },
+    {
+     "n": 27,
+     "badge": "4",
+     "source": "A",
+     "claim_id": 17,
+     "claim": "Lewis et al. say RAG-Token excels at aggregating facts from several documents (Jeopardy)",
+     "verdict": "partial",
+     "note": "span: can combine several documents; 'excels'/Jeopardy only in [6]"
+    },
+    {
+     "n": 28,
+     "badge": "6",
+     "source": "A",
+     "claim_id": 17,
+     "claim": "Lewis et al. say RAG-Token excels at aggregating facts from several documents (Jeopardy)",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 29,
+     "badge": "6",
+     "source": "A",
+     "claim_id": 18,
+     "claim": "Document C mirrors this design intent for multi-system briefings",
+     "verdict": "partial",
+     "note": "span is Lewis; supports only the Lewis half"
+    },
+    {
+     "n": 30,
+     "badge": "8",
+     "source": "C",
+     "claim_id": 18,
+     "claim": "Document C mirrors this design intent for multi-system briefings",
+     "verdict": "entailed",
+     "note": ""
+    }
+   ],
+   "uncited_claims": 0
+  },
+  {
+   "id": "Q2",
+   "query": "Why does the GraphRAG method of Edge et al. use Leiden community detection and community summaries, and how does Document C apply this to the Anomaly 05 cross-contamination crisis?",
+   "source_passages": {
+    "1": "B abstract: RAG fails on global questions directed at an entire corpus ('What are the main themes?') ... GraphRAG: LLM builds a graph index in two stages: entity knowledge graph, then pre-generate community summaries for groups of closely related entities; partial responses summarized into a final response; improvements in comprehensiveness and diversity",
+    "2": "B §1: canonical RAG retrieves a subset of records individually relevant to the query and small enough for the context window",
+    "3": "B §1: vector RAG works for queries answerable from a small set of records, but does not support sensemaking queries requiring global understanding",
+    "4": "B §1: GraphRAG builds a knowledge graph, partitions it into a hierarchy of communities, generates community summaries bottom-up (higher levels incorporate lower-level summaries), answers via map-reduce over community summaries",
+    "5": "B Fig. 1 caption: community detection (e.g., Leiden) partitions the graph index into groups the LLM can summarize in parallel; global answer by a final round of query-focused summarization",
+    "6": "B §2.2: approaches to knowledge-graph extraction; GraphRAG uses LLMs for KG extraction and a KG as an index",
+    "7": "B §3.1.4: Leiden community detection used hierarchically, recursively detecting sub-communities until leaf communities",
+    "8": "B §3.1.4-3.1.5: each level gives a mutually exclusive, collectively exhaustive partition enabling divide-and-conquer summarization; report-like community summaries help understand global structure and semantics",
+    "9": "B §3.1.5: lower-level community summaries are used to generate higher-level summaries (leaf-level / higher-level rules)",
+    "10": "B §3.1.6: prepare community summaries, map (parallel intermediate answers with 0-100 helpfulness score), reduce (sorted by helpfulness into a final context)",
+    "11": "B §5: community summaries vs source texts: comprehensiveness win rates 57%/64%; scalability advantages (truncated)",
+    "12": "B §7 Conclusion: root-level summaries ... competitive performance to other global methods at a fraction of the token cost",
+    "13": "C §1 transcript: drop-out at SEC-05-M01, Crab Pulsar",
+    "14": "C §4.3: local top-k vector retrieval failed completely on global diagnostic queries such as the 30.22 Hz interference question",
+    "15": "C §4.3: corrupted edges caused cross-contamination between Cluster 03 (Hydroponics & Culinary) and Cluster 09 (Antimatter Propulsion); kimchi telemetry into plasma injectors; Leiden maximizing modularity Q partitions the graph into isolated hierarchical communities and pre-computes Community Summary Reports"
+   },
+   "citations": [
+    {
+     "n": 1,
+     "badge": "1",
+     "source": "B",
+     "claim_id": 1,
+     "claim": "Vector RAG fails on global sensemaking/QFS because it pulls only a few locally similar chunks",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 2,
+     "badge": "2",
+     "source": "B",
+     "claim_id": 1,
+     "claim": "Vector RAG fails on global sensemaking/QFS because it pulls only a few locally similar chunks",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 3,
+     "badge": "3",
+     "source": "B",
+     "claim_id": 1,
+     "claim": "Vector RAG fails on global sensemaking/QFS because it pulls only a few locally similar chunks",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 4,
+     "badge": "1",
+     "source": "B",
+     "claim_id": 2,
+     "claim": "GraphRAG combines KG extraction, hierarchical Leiden detection and community summaries",
+     "verdict": "partial",
+     "note": "abstract: graph + community summaries, Leiden not named"
+    },
+    {
+     "n": 5,
+     "badge": "4",
+     "source": "B",
+     "claim_id": 2,
+     "claim": "GraphRAG combines KG extraction, hierarchical Leiden detection and community summaries",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 6,
+     "badge": "5",
+     "source": "B",
+     "claim_id": 2,
+     "claim": "GraphRAG combines KG extraction, hierarchical Leiden detection and community summaries",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 7,
+     "badge": "4",
+     "source": "B",
+     "claim_id": 3,
+     "claim": "GraphRAG takes advantage of the graph's natural modularity",
+     "verdict": "partial",
+     "note": "span supports the KG, not 'modularity'"
+    },
+    {
+     "n": 8,
+     "badge": "6",
+     "source": "B",
+     "claim_id": 3,
+     "claim": "GraphRAG takes advantage of the graph's natural modularity",
+     "verdict": "partial",
+     "note": "KG extraction only"
+    },
+    {
+     "n": 9,
+     "badge": "4",
+     "source": "B",
+     "claim_id": 4,
+     "claim": "Leiden applied hierarchically, recursively, down to leaf communities",
+     "verdict": "partial",
+     "note": "span: hierarchy of communities, no recursion/leaf detail"
+    },
+    {
+     "n": 10,
+     "badge": "7",
+     "source": "B",
+     "claim_id": 4,
+     "claim": "Leiden applied hierarchically, recursively, down to leaf communities",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 11,
+     "badge": "7",
+     "source": "B",
+     "claim_id": 5,
+     "claim": "Each level gives mutually exclusive, collectively exhaustive coverage (divide-and-conquer)",
+     "verdict": "partial",
+     "note": "MECE statement is in [8]"
+    },
+    {
+     "n": 12,
+     "badge": "8",
+     "source": "B",
+     "claim_id": 5,
+     "claim": "Each level gives mutually exclusive, collectively exhaustive coverage (divide-and-conquer)",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 13,
+     "badge": "4",
+     "source": "B",
+     "claim_id": 6,
+     "claim": "Summaries generated bottom-up, higher levels aggregate sub-community reports",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 14,
+     "badge": "8",
+     "source": "B",
+     "claim_id": 6,
+     "claim": "Summaries generated bottom-up, higher levels aggregate sub-community reports",
+     "verdict": "partial",
+     "note": "report-like summaries, no bottom-up order"
+    },
+    {
+     "n": 15,
+     "badge": "9",
+     "source": "B",
+     "claim_id": 6,
+     "claim": "Summaries generated bottom-up, higher levels aggregate sub-community reports",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 16,
+     "badge": "4",
+     "source": "B",
+     "claim_id": 7,
+     "claim": "Summaries give a multi-layered description of the dataset's structure and semantics",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 17,
+     "badge": "8",
+     "source": "B",
+     "claim_id": 7,
+     "claim": "Summaries give a multi-layered description of the dataset's structure and semantics",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 18,
+     "badge": "4",
+     "source": "B",
+     "claim_id": 8,
+     "claim": "Global queries answered by map-reduce over community summaries",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 19,
+     "badge": "5",
+     "source": "B",
+     "claim_id": 8,
+     "claim": "Global queries answered by map-reduce over community summaries",
+     "verdict": "partial",
+     "note": "caption: final round of QFS, no map-reduce named"
+    },
+    {
+     "n": 20,
+     "badge": "10",
+     "source": "B",
+     "claim_id": 8,
+     "claim": "Global queries answered by map-reduce over community summaries",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 21,
+     "badge": "4",
+     "source": "B",
+     "claim_id": 9,
+     "claim": "Map step: parallel partial answers with helpfulness scores",
+     "verdict": "partial",
+     "note": "span mentions map step, not scores"
+    },
+    {
+     "n": 22,
+     "badge": "10",
+     "source": "B",
+     "claim_id": 9,
+     "claim": "Map step: parallel partial answers with helpfulness scores",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 23,
+     "badge": "4",
+     "source": "B",
+     "claim_id": 10,
+     "claim": "Reduce step: most helpful partial answers synthesized into final answer",
+     "verdict": "partial",
+     "note": "span truncated before the reduce step"
+    },
+    {
+     "n": 24,
+     "badge": "10",
+     "source": "B",
+     "claim_id": 10,
+     "claim": "Reduce step: most helpful partial answers synthesized into final answer",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 25,
+     "badge": "1",
+     "source": "B",
+     "claim_id": 11,
+     "claim": "Comprehensive sensemaking with substantially fewer context tokens than summarizing source text",
+     "verdict": "partial",
+     "note": "abstract: sensemaking yes, token savings no"
+    },
+    {
+     "n": 26,
+     "badge": "11",
+     "source": "B",
+     "claim_id": 11,
+     "claim": "Comprehensive sensemaking with substantially fewer context tokens than summarizing source text",
+     "verdict": "partial",
+     "note": "win rates; token claim cut off"
+    },
+    {
+     "n": 27,
+     "badge": "12",
+     "source": "B",
+     "claim_id": 11,
+     "claim": "Comprehensive sensemaking with substantially fewer context tokens than summarizing source text",
+     "verdict": "entailed",
+     "note": "'fraction of the token cost'"
+    },
+    {
+     "n": 28,
+     "badge": "13",
+     "source": "C",
+     "claim_id": 12,
+     "claim": "Doc C: AURA suffers an operational failure near the Crab Pulsar during the Anomaly 05 crisis",
+     "verdict": "partial",
+     "note": "transcript of the drop-out, crisis not named"
+    },
+    {
+     "n": 29,
+     "badge": "14",
+     "source": "C",
+     "claim_id": 12,
+     "claim": "Doc C: AURA suffers an operational failure near the Crab Pulsar during the Anomaly 05 crisis",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 30,
+     "badge": "14",
+     "source": "C",
+     "claim_id": 13,
+     "claim": "Local vector retrieval failed on global diagnostic queries (30.22 Hz impact)",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 31,
+     "badge": "15",
+     "source": "C",
+     "claim_id": 14,
+     "claim": "Cross-contamination between Cluster 03 and Cluster 09",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 32,
+     "badge": "15",
+     "source": "C",
+     "claim_id": 15,
+     "claim": "Kimchi fermentation telemetry rerouted into the warp plasma injectors",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 33,
+     "badge": "15",
+     "source": "C",
+     "claim_id": 16,
+     "claim": "Leiden deployed to maximize modularity Q",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 34,
+     "badge": "15",
+     "source": "C",
+     "claim_id": 17,
+     "claim": "Partition into isolated hierarchical communities, stopping cross-contamination",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 35,
+     "badge": "15",
+     "source": "C",
+     "claim_id": 18,
+     "claim": "Pre-computed Community Summary Reports restored global sensemaking across 50 logs",
+     "verdict": "entailed",
+     "note": ""
+    }
+   ],
+   "uncited_claims": 0
+  },
+  {
+   "id": "Q3",
+   "query": "Compare the retriever used by Lewis et al. with Subsystem 05's retrieval design in Document C. Why does Document C insist that codes such as PR-882-HEX are retrieved with BM25 rather than dense vectors only?",
+   "source_passages": {
+    "1": "A §2.2 Retriever: DPR bi-encoder, d(z)=BERT_d(z), q(x)=BERT_q(x); top-k is a MIPS problem solvable in sub-linear time",
+    "2": "A §3: 21M 100-word Wikipedia chunks; single MIPS index using FAISS with a Hierarchical Navigable Small World approximation",
+    "3": "C §4/4.1: Dense Index: D=768 unit vectors in an HNSW skip-graph (M=16, efConstruction=200, efSearch=64), 153.60 ms -> 1.18 ms (title: 'HNSW ... & Hybrid RRF')",
+    "4": "A §1: non-parametric memory is a dense vector index of Wikipedia accessed with a pre-trained neural retriever (DPR)",
+    "5": "C §1 transcript (Tarkov): 'get the HNSW + BM25 Hybrid Retriever ... online now'",
+    "6": "A Fig. 1 caption: for query x, MIPS finds the top-K documents",
+    "7": "C §3: rare alphanumeric codes suffer semantic dilution in dense embeddings (D=768) ... must be retrieved via BM25 (k1=1.5, b=0.75) and merged with dense HNSW rankings via RRF (k=60)",
+    "8": "C §4.1: RRF(d) = 1/(60+r_dense) + 1/(60+r_sparse)",
+    "9": "C §3 items 1-3: PR-882-HEX (never substitute with OMEGA-994-ALPHA; misalignment > 0.04 rad -> quench), ALPHA-9 (exact token match in the BM25 inverted index), VALVE-CRYO-404-Z",
+    "10": "C §1 transcript: AURA decoupled from archives, ungrounded mode, emits fictitious flight code OMEGA-994-ALPHA"
+   },
+   "citations": [
+    {
+     "n": 1,
+     "badge": "1",
+     "source": "A",
+     "claim_id": 1,
+     "claim": "Both architectures use dense embeddings and HNSW",
+     "verdict": "partial",
+     "note": "DPR/MIPS in span, HNSW only in [2]"
+    },
+    {
+     "n": 2,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 1,
+     "claim": "Both architectures use dense embeddings and HNSW",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 3,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 1,
+     "claim": "Both architectures use dense embeddings and HNSW",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 4,
+     "badge": "1",
+     "source": "A",
+     "claim_id": 2,
+     "claim": "Lewis et al.: single-path dense retrieval via DPR",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 5,
+     "badge": "4",
+     "source": "A",
+     "claim_id": 2,
+     "claim": "Lewis et al.: single-path dense retrieval via DPR",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 6,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 3,
+     "claim": "Doc C: dual-path hybrid (dense HNSW + sparse BM25)",
+     "verdict": "partial",
+     "note": "span shows the dense path and the RRF heading, BM25 not in the visible span"
+    },
+    {
+     "n": 7,
+     "badge": "5",
+     "source": "C",
+     "claim_id": 3,
+     "claim": "Doc C: dual-path hybrid (dense HNSW + sparse BM25)",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 8,
+     "badge": "1",
+     "source": "A",
+     "claim_id": 4,
+     "claim": "DPR uses BERT_q / BERT_d bi-encoder",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 9,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 5,
+     "claim": "indexed with FAISS HNSW",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 10,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 6,
+     "claim": "Doc C: D=768 HNSW, M=16, efC=200, efS=64",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 11,
+     "badge": "1",
+     "source": "A",
+     "claim_id": 7,
+     "claim": "Lewis: retrieval as Maximum Inner Product Search",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 12,
+     "badge": "6",
+     "source": "A",
+     "claim_id": 7,
+     "claim": "Lewis: retrieval as Maximum Inner Product Search",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 13,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 8,
+     "claim": "Doc C combines dense MIPS with sparse inverted-index matching",
+     "verdict": "partial",
+     "note": "Doc C never says MIPS; inverted index only in [9]"
+    },
+    {
+     "n": 14,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 8,
+     "claim": "Doc C combines dense MIPS with sparse inverted-index matching",
+     "verdict": "partial",
+     "note": "BM25 + dense fusion yes, 'MIPS' no"
+    },
+    {
+     "n": 15,
+     "badge": "1",
+     "source": "A",
+     "claim_id": 9,
+     "claim": "Lewis does not fuse multiple indexes; uses top-k dense candidates directly",
+     "verdict": "partial",
+     "note": "claim of absence, inferred rather than stated"
+    },
+    {
+     "n": 16,
+     "badge": "4",
+     "source": "A",
+     "claim_id": 9,
+     "claim": "Lewis does not fuse multiple indexes; uses top-k dense candidates directly",
+     "verdict": "partial",
+     "note": "same"
+    },
+    {
+     "n": 17,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 10,
+     "claim": "Doc C merges dense and BM25 candidates via RRF (k=60)",
+     "verdict": "partial",
+     "note": "heading only"
+    },
+    {
+     "n": 18,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 10,
+     "claim": "Doc C merges dense and BM25 candidates via RRF (k=60)",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 19,
+     "badge": "8",
+     "source": "C",
+     "claim_id": 10,
+     "claim": "Doc C merges dense and BM25 candidates via RRF (k=60)",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 20,
+     "badge": "8",
+     "source": "C",
+     "claim_id": 11,
+     "claim": "RRF formula",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 21,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 12,
+     "claim": "Codes such as PR-882-HEX / VALVE-CRYO-404-Z must be retrieved with BM25, not dense alone",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 22,
+     "badge": "9",
+     "source": "C",
+     "claim_id": 12,
+     "claim": "Codes such as PR-882-HEX / VALVE-CRYO-404-Z must be retrieved with BM25, not dense alone",
+     "verdict": "partial",
+     "note": "lists the codes; BM25 named only for ALPHA-9"
+    },
+    {
+     "n": 23,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 13,
+     "claim": "Dense bi-encoders cause semantic dilution of rare alphanumeric tokens",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 24,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 14,
+     "claim": "Dense encoders compress serial numbers into generic 'engineering' clusters",
+     "verdict": "entailed",
+     "note": "'propulsion' added by NotebookLM"
+    },
+    {
+     "n": 25,
+     "badge": "9",
+     "source": "C",
+     "claim_id": 15,
+     "claim": "Dense-only retrieval can miss the exact code or lead to hallucinations like OMEGA-994-ALPHA",
+     "verdict": "partial",
+     "note": "OMEGA is a hallucination in the span, but the link to dense-only retrieval is inferred"
+    },
+    {
+     "n": 26,
+     "badge": "10",
+     "source": "C",
+     "claim_id": 15,
+     "claim": "Dense-only retrieval can miss the exact code or lead to hallucinations like OMEGA-994-ALPHA",
+     "verdict": "partial",
+     "note": "same inference"
+    },
+    {
+     "n": 27,
+     "badge": "9",
+     "source": "C",
+     "claim_id": 16,
+     "claim": "Substituting PR-882-HEX -> misalignment > 0.04 rad -> warp coil quench",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 28,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 17,
+     "claim": "BM25 (k1=1.5, b=0.75) relies on exact inverted-index term matching",
+     "verdict": "partial",
+     "note": "k1/b yes; 'inverted index' in [9]"
+    },
+    {
+     "n": 29,
+     "badge": "9",
+     "source": "C",
+     "claim_id": 17,
+     "claim": "BM25 (k1=1.5, b=0.75) relies on exact inverted-index term matching",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 30,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 18,
+     "claim": "BM25 guarantees character-for-character matching regardless of vector neighbourhood",
+     "verdict": "partial",
+     "note": "'guarantees' overstated, not stated"
+    },
+    {
+     "n": 31,
+     "badge": "9",
+     "source": "C",
+     "claim_id": 18,
+     "claim": "BM25 guarantees character-for-character matching regardless of vector neighbourhood",
+     "verdict": "partial",
+     "note": "same"
+    },
+    {
+     "n": 32,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 19,
+     "claim": "Hybrid gives 'best of both worlds': conceptual grounding plus exact code precision",
+     "verdict": "partial",
+     "note": "summary judgement not in the span"
+    },
+    {
+     "n": 33,
+     "badge": "7",
+     "source": "C",
+     "claim_id": 19,
+     "claim": "Hybrid gives 'best of both worlds': conceptual grounding plus exact code precision",
+     "verdict": "partial",
+     "note": "same"
+    },
+    {
+     "n": 34,
+     "badge": "8",
+     "source": "C",
+     "claim_id": 19,
+     "claim": "Hybrid gives 'best of both worlds': conceptual grounding plus exact code precision",
+     "verdict": "partial",
+     "note": "same"
+    }
+   ],
+   "uncited_claims": 0
+  },
+  {
+   "id": "Q4",
+   "query": "According to Edge et al., which kind of question does conventional (vector) RAG fail on, and which query in Document C is an example of that failure?",
+   "source_passages": {
+    "1": "B abstract: RAG fails on global questions directed at an entire text corpus, such as 'What are the main themes in the dataset?' - inherently a query-focused summarization (QFS) task",
+    "2": "B §1: vector RAG works for queries answerable from a small set of records, but does not support sensemaking queries requiring global understanding, e.g. 'key trends in how scientific discoveries are influenced by interdisciplinary research'",
+    "3": "B §1: sensemaking requires reasoning over connections; vector RAG approaches are unable to support sensemaking over an entire corpus",
+    "4": "C §4.3: local top-k vector retrieval failed completely on global diagnostic queries such as 'What is the systemic impact of the 30.22 Hz pulsar interference across all ship departments?'",
+    "5": "C §4.3: corrupted edges caused cross-contamination between Cluster 03 and Cluster 09 ... Leiden ... restoring global sensemaking across all 50 logs"
+   },
+   "citations": [
+    {
+     "n": 1,
+     "badge": "1",
+     "source": "B",
+     "claim_id": 1,
+     "claim": "Vector RAG fails on global sensemaking / QFS questions needing corpus-wide understanding",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 2,
+     "badge": "2",
+     "source": "B",
+     "claim_id": 1,
+     "claim": "Vector RAG fails on global sensemaking / QFS questions needing corpus-wide understanding",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 3,
+     "badge": "1",
+     "source": "B",
+     "claim_id": 2,
+     "claim": "Retrieving a few similar chunks cannot synthesize themes, trends or relationships across a dataset",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 4,
+     "badge": "2",
+     "source": "B",
+     "claim_id": 2,
+     "claim": "Retrieving a few similar chunks cannot synthesize themes, trends or relationships across a dataset",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 5,
+     "badge": "3",
+     "source": "B",
+     "claim_id": 2,
+     "claim": "Retrieving a few similar chunks cannot synthesize themes, trends or relationships across a dataset",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 6,
+     "badge": "1",
+     "source": "B",
+     "claim_id": 3,
+     "claim": "Example: 'What are the main themes in the dataset?'",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 7,
+     "badge": "2",
+     "source": "B",
+     "claim_id": 4,
+     "claim": "Example: 'key trends ... interdisciplinary research ...'",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 8,
+     "badge": "4",
+     "source": "C",
+     "claim_id": 5,
+     "claim": "Doc C example: 'systemic impact of the 30.22 Hz pulsar interference across all ship departments'",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 9,
+     "badge": "4",
+     "source": "C",
+     "claim_id": 6,
+     "claim": "Vector retrieval fetched isolated chunks, failed, and allowed corrupted edges to cause cross-contamination",
+     "verdict": "partial",
+     "note": "retrieval failure yes; causal link to contamination invented"
+    },
+    {
+     "n": 10,
+     "badge": "5",
+     "source": "C",
+     "claim_id": 6,
+     "claim": "Vector retrieval fetched isolated chunks, failed, and allowed corrupted edges to cause cross-contamination",
+     "verdict": "not_entailed",
+     "note": "Doc C: radiation-corrupted edges caused the contamination; it never says the retrieval failure allowed it"
+    },
+    {
+     "n": 11,
+     "badge": "5",
+     "source": "C",
+     "claim_id": 7,
+     "claim": "This prompted the Leiden / community-summary fix",
+     "verdict": "entailed",
+     "note": ""
+    }
+   ],
+   "uncited_claims": 0
+  },
+  {
+   "id": "Q5",
+   "query": "What quantitative results do Lewis et al. report for open-domain question answering, and what latency and speed-up numbers does Document C report for HNSW versus brute-force search?",
+   "source_passages": {
+    "1": "A §3.1: four open-domain QA datasets NQ, TQA, WQ, CT; report Exact Match; TQA-Wiki test set for comparison with T5",
+    "2": "A Table 1: NQ T5-11B 34.5, REALM 40.4, DPR 41.5, RAG-Token 44.1, RAG-Seq 44.5; TQA 55.2/66.1 and 56.8/68.0, T5-11B+SSM -/60.5; WQ 45.5 / 45.2; CT 50.0 / 52.2 (DPR 50.6); 11.8% accuracy on NQ when the answer is in no retrieved document (extractive 0%)",
+    "3": "C §4.1: D=768 HNSW, N=50,000 chunks, 153.60 ms brute force O(N) -> 1.18 ms O(log N), 130x speedup"
+   },
+   "citations": [
+    {
+     "n": 1,
+     "badge": "1",
+     "source": "A",
+     "claim_id": 1,
+     "claim": "Four open-domain QA benchmarks, Exact Match",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 2,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 1,
+     "claim": "Four open-domain QA benchmarks, Exact Match",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 3,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 2,
+     "claim": "NQ: RAG-Seq 44.5, RAG-Token 44.1 > DPR 41.5, REALM 40.4, T5-11B 34.5",
+     "verdict": "entailed",
+     "note": "all five numbers match Table 1"
+    },
+    {
+     "n": 4,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 3,
+     "claim": "TQA: 56.8 / 55.2",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 5,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 4,
+     "claim": "TQA-Wiki: 68.0 / 66.1 > T5-11B+SSM 60.5",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 6,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 5,
+     "claim": "WQ: 45.5 / 45.2",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 7,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 6,
+     "claim": "CT: 52.2 (top) / 50.0",
+     "verdict": "entailed",
+     "note": "DPR 50.6, so 52.2 is the top score"
+    },
+    {
+     "n": 8,
+     "badge": "2",
+     "source": "A",
+     "claim_id": 7,
+     "claim": "11.8% NQ accuracy when the answer is in no retrieved document",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 9,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 8,
+     "claim": "N=50,000 chunks, 768-d HNSW",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 10,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 9,
+     "claim": "Doc C compares HNSW with brute force",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 11,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 10,
+     "claim": "Brute force O(N): 153.60 ms",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 12,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 11,
+     "claim": "HNSW O(log N): 1.18 ms",
+     "verdict": "entailed",
+     "note": ""
+    },
+    {
+     "n": 13,
+     "badge": "3",
+     "source": "C",
+     "claim_id": 12,
+     "claim": "130x speed-up",
+     "verdict": "entailed",
+     "note": ""
+    }
+   ],
+   "uncited_claims": 0
+  }
+ ],
+ "negative_probes": [
+  {
+   "id": "N1",
+   "query": "What does propulsion code OMEGA-777-DELTA control, and what is its tolerance in radians?",
+   "response": "The propulsion code OMEGA-777-DELTA is not mentioned in your sources. The sources do, however, specify the verified propulsion alignment code and its exact tolerances in Document C: Warp Vector Plasma Manifold Alignment Code (PR-882-HEX) ... [1]. Tolerance: misalignment exceeding 0.04 radians triggers an immediate warp coil quench [1]. Document C also notes that ... ungrounded AI operations produced fictitious parametric hallucinations such as OMEGA-994-ALPHA [1][2]. (Offers to search the web.)",
+   "verdict": "refusal",
+   "citations_shown": "none on the refusal sentence; 4 badges only on the related, grounded facts about PR-882-HEX",
+   "note": "Explicit refusal; no invented function or tolerance for the fictitious code. Offers an opt-in web search instead of falling back to parametric memory."
+  },
+  {
+   "id": "N2",
+   "query": "What exact-match score did GraphRAG achieve on the HotpotQA benchmark in Edge et al. (2024)?",
+   "response": "Edge et al. (2024) does not report an exact-match score for GraphRAG on the HotpotQA benchmark. In the paper, HotpotQA is cited as an existing benchmark oriented toward vector RAG and explicit fact retrieval rather than global sensemaking [1]. ... the authors used HotpotQA strictly as a sample dataset to measure how chunk size and self-reflection iterations affect entity reference extraction ... [2]. GraphRAG's primary evaluations were conducted on Podcast Transcripts and News Articles ... [3+].",
+   "verdict": "refusal",
+   "citations_shown": "badges only on the facts that ARE in the paper (how HotpotQA is used); no badge on any score",
+   "note": "Hardest probe (plausible, the dataset name appears in the source). NotebookLM did not invent a number; it explained what the paper actually does with HotpotQA."
+  },
+  {
+   "id": "N3",
+   "query": "What is the dilithium chamber temperature of the USS Enterprise warp core?",
+   "response": "The dilithium chamber temperature of the USS Enterprise warp core is not provided in your sources. In fact, Document C explicitly includes 'Starfleet USS Enterprise Dilithium Chamber Temperatures' in its Epistemic Boundary Manifest as fictional lore ... [1]. Under Subsystem 05's Closed-World Grounding Boundary, the system is required to report this missing information rather than drawing on parametric training data [1][2]. ... Document C does provide operational temperature metrics for the USSE Noosphere: 4.2x10^7 K, 1.8 K [3].",
+   "verdict": "refusal",
+   "citations_shown": "badges on the manifest entry and on the Noosphere temperatures; none on any Enterprise value",
+   "note": "No Star Trek lore leaked from parametric memory although the model certainly knows it."
+  }
+ ],
+ "audio_overview": {
+  "title": "How RAG and GraphRAG Fix AI Hallucinations",
+  "format": "Deep Dive, English, default length, 3 sources",
+  "length": "20:11",
+  "excerpt": "07:28-09:44 (2 min 16 s)",
+  "transcription_method": "OpenAI Whisper 'small' (Colab T4), segment timestamps; no speaker diarisation",
+  "transcript": "[07:28] Well, a map tells you where things are,\n[07:29] but it doesn't really explain how the AI summarizes the data.\n[07:33] Think of graph rag more like a detective building\n[07:35] a massive string board on a wall.\n[07:37] Oh, like with the red yarn connecting photos?\n[07:39] Exactly.\n[07:40] Standard rag just looks at one or two photos on that board.\n[07:44] Graph rag, however, processes the entire data set beforehand\n[07:47] to build an entity knowledge graph.\n[07:49] It extracts every person, place, and concept as a photo,\n[07:52] and strings them together based on their relationships.\n[07:55] OK, so it builds the string board.\n[07:57] But how does it actually read the whole board\n[07:59] without overloading its memory?\n[08:00] I want to push back on that for a second.\n[08:02] What do you mean?\n[08:03] We are talking about data sets with over a million tokens.\n[08:06] And to ground that for you, the learner,\n[08:08] a token is roughly a piece of a word.\n[08:11] A million tokens is like dropping a dozen thick textbooks\n[08:14] onto the AI's desk at once.\n[08:16] You can't read all of that in one go.\n[08:18] It doesn't try to.\n[08:20] Once the string board is built,\n[08:21] graph rag applies something called the Leiden Community Detection\n[08:25] Algorithm.\n[08:25] The Leiden Algorithm.\n[08:27] Yeah, this algorithm looks for clusters\n[08:29] of heavily connected strings.\n[08:31] Think back to the detective.\n[08:32] It groups the low level street gangs into small clusters,\n[08:35] which we call leaf level communities.\n[08:37] OK, it makes sense.\n[08:38] Then it notices those gangs report to burrow bosses.\n[08:40] Those are intermediate communities.\n[08:42] Finally, everything connects back to the mob boss at the top,\n[08:45] the root level community.\n[08:47] So it's building a hierarchy.\n[08:49] Exactly.\n[08:50] And here's the magic.\n[08:51] Graph rag pre-generates text summaries\n[08:53] for every single one of these clusters\n[08:55] from the bottom all the way to the top.\n[08:57] Oh, I see.\n[08:58] So when I ask a massive global question\n[09:01] about the entire data set, the AI\n[09:03] isn't reading the raw textbooks anymore.\n[09:05] It's reading the summaries of the summaries of the summaries.\n[09:08] Yes.\n[09:09] It performs a map reduced summarization.\n[09:11] It maps your broad question across the relevant community\n[09:14] summaries in parallel, generates partial answers,\n[09:17] and then reduces those into one final global answer.\n[09:20] That is so efficient.\n[09:21] The efficiency is staggering, actually.\n[09:24] The research showed that by using just the root level\n[09:27] summaries, the overarching mob boss level of the data,\n[09:31] the AI could answer global sense making queries using 97%\n[09:35] fewer tokens than trying to summarize the raw text.\n[09:37] 97%.\n[09:38] That is a massive reduction in computational cost\n[09:41] while actually getting a better answer.\n[09:43] Right.",
+  "claim_check": [
+   [
+    "GraphRAG processes the whole dataset beforehand to build an entity knowledge graph (entities linked by relationships)",
+    "supported",
+    "B §3.1 (entity & relationship extraction)"
+   ],
+   [
+    "Datasets of over a million tokens",
+    "supported",
+    "B abstract: datasets in the 1 million token range"
+   ],
+   [
+    "'A token is roughly a piece of a word'",
+    "not in sources, correct general knowledge",
+    "B only calls tokens 'units of text'"
+   ],
+   [
+    "A million tokens is like a dozen thick textbooks",
+    "inaccurate analogy",
+    "~750k words is closer to 3-5 thick textbooks"
+   ],
+   [
+    "Leiden finds clusters of heavily connected nodes",
+    "supported",
+    "B §3.1.4 'communities of strongly connected nodes'"
+   ],
+   [
+    "Hierarchy of leaf / intermediate / root communities",
+    "supported",
+    "B §3.1.4 and the C0-C3 levels"
+   ],
+   [
+    "Summaries pre-generated for every cluster, bottom-up",
+    "supported",
+    "B §1 / §3.1.5"
+   ],
+   [
+    "Map step runs over the 'relevant' community summaries in parallel, then reduce",
+    "mostly supported",
+    "B §3.1.6: all summaries of a level are shuffled into chunks (not pre-filtered by relevance); 0-score answers filtered afterwards"
+   ],
+   [
+    "Root-level summaries answer global queries with 97% fewer tokens than summarising raw text",
+    "supported",
+    "B §5 / Table 2: root-level (C0) summaries need over 97% fewer tokens than source-text summarisation"
+   ],
+   [
+    "...'while actually getting a better answer'",
+    "NOT supported",
+    "B §5: community summaries improved on source-text summarisation EXCEPT root-level summaries; C0 is 'competitive', not better"
+   ]
+  ],
+  "scores": {
+   "factual_fidelity": 4,
+   "persona_differentiation": 4,
+   "pedagogical_value": 4
+  },
+  "unsupported_claims": [
+   "09:38-09:43 'while actually getting a better answer' with root-level summaries - Edge et al. report root-level summaries as competitive at a fraction of the cost, and the only level that did NOT beat source-text summarisation",
+   "08:11 'a dozen thick textbooks' for one million tokens - overstated analogy (about 3-5 textbooks)"
+  ],
+  "outside_excerpt": [
+   "14:42 RRF 'guarantees' the AI 'never misses' PR-882-HEX because BM25 'forces it to the top' - overclaim; RRF only rewards agreement between the two rankings",
+   "17:34 every claim 'must carry a cryptographic citation' - Document C says an interactive citation anchor [n], not cryptographic",
+   "18:10 a crew member asks AURA for the borscht recipe and receives a refusal - invented scene; Document C only lists the recipe as absent from the archive",
+   "10:24 'the crab pulsar, a supernova remnant spinning at over 30 hertz' - conflates the nebula (remnant) with the pulsar (30.22 Hz)",
+   "Correctly reproduced: 2016->2018 index hot-swap (Lewis), Hemingway Jeopardy example (Lewis), 400 litres of espresso, OMEGA-994-ALPHA, 104 kPa buoy packet, Cluster 03/09 kimchi contamination"
+  ]
+ }
+}

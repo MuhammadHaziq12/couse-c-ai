@@ -1,0 +1,74 @@
+USSE NOOSPHERE - Mission 05 Part 1 - HNSW Vector Proximity Index
+
+======================================================================================
+TEST 1: Cosine similarity core
+======================================================================================
+cos(u, v) = -0.038113 | cos(u, 3u) = 1.000000 | cos(u, -u) = -1.000000
+vectorised matrix vs scalar loop: max |diff| = 5.6e-17
+[PASS] Cosine similarity is scale-invariant and the vectorised version is exact.
+
+======================================================================================
+TEST 2: Building the HNSW index (N = 25,000, d = 768, M = 16, ef_construction = 100)
+======================================================================================
+  ...  1,000 vectors inserted (  8.1 s)
+  ...  2,500 vectors inserted ( 21.8 s)
+  ...  5,000 vectors inserted ( 46.6 s)
+  ... 10,000 vectors inserted ( 97.7 s)
+  ... 25,000 vectors inserted (246.0 s)
+build time: 246.0 s (9.84 ms per insert), layers: 0..4
+
+======================================================================================
+TEST 3: Layer assignment l = floor(-ln U * m_L), m_L = 1/ln(16) = 0.3607
+======================================================================================
+layer |   nodes | observed share | expected (1/M)^l (1-1/M)
+    0 |  23,373 |        0.93492 |                  0.93750
+    1 |   1,535 |        0.06140 |                  0.05859
+    2 |      87 |        0.00348 |                  0.00366
+    3 |       4 |        0.00016 |                  0.00023
+    4 |       1 |        0.00004 |                  0.00001
+mean out-degree on layer 0: 25.2 (cap 2M = 32); top layer nodes: [20161]
+[PASS] Layer occupancy follows the exponential-decay law (each layer ~1/16 of the one below).
+
+======================================================================================
+TEST 4: Greedy descent trace for one query (entry point = node 20161, top layer 4)
+======================================================================================
+  layer 4: entry sim +0.1766 -> local optimum node  20161 sim +0.1766 (1 nodes on this layer)
+  layer 3: entry sim +0.1766 -> local optimum node  20161 sim +0.1766 (5 nodes on this layer)
+  layer 2: entry sim +0.1766 -> local optimum node  20161 sim +0.1766 (92 nodes on this layer)
+  layer 1: entry sim +0.1766 -> local optimum node   7858 sim +0.6321 (1,627 nodes on this layer)
+  layer 0 (ef = 64): top-1 node 22518 sim +0.6489; exact top-1 22518
+
+======================================================================================
+TEST 5: Latency benchmark - HNSW vs flat search (200 queries, k = 10)
+======================================================================================
+      N |  HNSW ms | dist. evals | recall@10 | flat NumPy ms | flat Python ms | speed-up vs Py
+  1,000 |    1.725 |         804 |     0.990 |         0.211 |           3.41 |           2.0x
+  2,500 |    2.080 |        1125 |     0.993 |         0.411 |           7.49 |           3.6x
+  5,000 |    2.243 |        1209 |     1.000 |         0.863 |          12.60 |           5.6x
+ 10,000 |    2.550 |        1082 |     1.000 |         4.594 |          36.55 |          14.3x
+ 25,000 |    1.825 |         678 |     1.000 |         7.894 |          53.11 |          29.1x
+N grew 25x: flat distance evaluations grew 25x, HNSW distance evaluations grew 0.84x (log2 N grew 1.47x)
+
+======================================================================================
+TEST 6: ef_search trade-off at N = 25,000
+======================================================================================
+ef_search | ms/query | dist. evals | recall@10
+       10 |    0.734 |         287 |     0.943
+       16 |    0.711 |         343 |     0.983
+       32 |    1.068 |         470 |     1.000
+       64 |    1.630 |         678 |     1.000
+      128 |    3.182 |        1404 |     1.000
+      256 |    6.988 |        3284 |     1.000
+
+======================================================================================
+TEST 7: Stress case - isotropic random vectors (no cluster structure), N = 5,000
+======================================================================================
+ef_search  64: recall@10 = 0.489, 1542 distance evaluations
+ef_search 256: recall@10 = 0.891, 3612 distance evaluations
+Uniform points on a 768-d sphere are almost equidistant (no neighbourhood structure), so graph search must visit far more nodes for the same recall. Real text embeddings are clustered, like TEST 2-6.
+
+======================================================================================
+SUMMARY
+======================================================================================
+[PASS] HNSW at N = 25,000: 1.83 ms/query, recall@10 = 1.000, 678 distance evaluations (2.7% of the 25,000 a flat scan needs).
+[INFO] vs flat search with the same per-distance overhead (Python): 29x faster. vs flat NumPy/BLAS (7.89 ms): 4.32x - at this size one optimised matrix product is slower; HNSW's advantage is the sub-linear work, which wins as N grows and in compiled implementations (hnswlib, FAISS).
