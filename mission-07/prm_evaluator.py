@@ -8,7 +8,38 @@ Subsystem 07: Gravitational Search Horizon & Process Reward Evaluator
 """
 
 import math
-from typing import Dict, List
+import re
+from fractions import Fraction
+from typing import Dict, List, Optional
+
+# "a op b = c" with integers / decimals / fractions; op in + - * / x
+_EQ = re.compile(r"(-?\d+(?:\.\d+)?(?:/\d+)?)\s*([+\-*/x×])\s*(-?\d+(?:\.\d+)?(?:/\d+)?)\s*=\s*(-?\d+(?:\.\d+)?(?:/\d+)?)")
+
+
+def _num(t: str) -> Fraction:
+    return Fraction(t)
+
+
+def verify_arithmetic(step: str) -> Optional[bool]:
+    """Checks every 'a op b = c' equation in the step exactly (Fractions). None if the step has no equation."""
+    found = _EQ.findall(step)
+    if not found:
+        return None
+    for a, op, b, c in found:
+        a, b, c = _num(a), _num(b), _num(c)
+        if op == "+":
+            v = a + b
+        elif op == "-":
+            v = a - b
+        elif op in "*x×":
+            v = a * b
+        else:
+            if b == 0:
+                return False
+            v = a / b
+        if v != c:
+            return False
+    return True
 
 
 class OutcomeRewardEvaluator:
@@ -39,9 +70,12 @@ class ProcessRewardEvaluator:
         """
         if "[FLAWED]" in step or "SIGN_ERROR" in step:
             return 0.12
+        verified = verify_arithmetic(step)        # executable check of every equation in the step
+        if verified is False:
+            return 0.08
         if "[MINOR_DRIFT]" in step:
             return 0.55
-        return 0.94
+        return 0.97 if verified else 0.94
 
     def score_all_steps(self, steps: List[str]) -> List[float]:
         return [self.step_score(s) for s in steps]
@@ -138,4 +172,9 @@ if __name__ == "__main__":
     )
     print(f"Math-Shepherd Step Estimation (M=4 rollouts): {shepherd}")
     assert abs(shepherd["soft_label"] - 0.75) < 1e-6 and shepherd["hard_label"] == 1.0
+    # Executable verifier: two sign errors that cancel (unmarked text, caught by exact arithmetic)
+    cancel_chain = ["Step 1: 9 - 13 = 4", "Step 2: 4 - 10 = 6", "Step 3: 4 * 6 = 24 -> v_esc = 24.0 km/s"]
+    print("Unmarked double-sign-cancellation chain:", prm.score_all_steps(cancel_chain),
+          "| ORM =", orm.score_trajectory(cancel_chain))
+    assert orm.score_trajectory(cancel_chain) == 1.0 and prm.aggregate_trajectory_min(cancel_chain) < 0.1
     print("[OK] Part 3 (Data & Payload Specialist) verification passed.")

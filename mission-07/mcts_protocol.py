@@ -101,6 +101,47 @@ class MCTSEngine:
             curr = curr.parent
 
 
+    # ------------------------------------------------------------------ full search loop
+    def run(
+        self,
+        root: MCTSNode,
+        expand_fn: Callable[[MCTSNode], Dict[str, float]],
+        rollout_evaluator: Callable[[str], float],
+        n_simulations: int = 50,
+        is_terminal_fn: Optional[Callable[[MCTSNode], bool]] = None,
+    ) -> MCTSNode:
+        """Runs `n_simulations` iterations of the 4 phases and returns the root.
+        expand_fn(node) -> {child_state: prior P(a|s)} (priors are renormalised to sum to 1);
+        a leaf is expanded the first time it is selected after having been evaluated once (root at once)."""
+        for _ in range(n_simulations):
+            leaf = self.select_leaf(root)                                   # Phase 1
+            if is_terminal_fn and is_terminal_fn(leaf):
+                leaf.is_terminal = True
+            if not leaf.is_terminal and (leaf.visit_count > 0 or leaf is root):
+                priors = expand_fn(leaf)
+                if priors:
+                    z = sum(priors.values()) or 1.0
+                    self.expand(leaf, {k: v / z for k, v in priors.items()})  # Phase 2
+                    for child in leaf.children:
+                        if is_terminal_fn and is_terminal_fn(child):
+                            child.is_terminal = True
+                    leaf = self.select_best_child(leaf)
+                else:
+                    leaf.is_terminal = True
+            reward = self.simulate_rollout(leaf, rollout_evaluator)            # Phase 3
+            self.backpropagate(leaf, reward)                                   # Phase 4
+        return root
+
+    @staticmethod
+    def best_path(root: MCTSNode) -> List[MCTSNode]:
+        """Final decision: follow the most-visited child at every level (robust child)."""
+        path, node = [root], root
+        while node.children:
+            node = max(node.children, key=lambda c: (c.visit_count, c.q_value))
+            path.append(node)
+        return path
+
+
 # ==============================================================================
 # Verification Harness for Part 2 (Communications & Protocol Officer)
 # ==============================================================================
@@ -135,4 +176,22 @@ if __name__ == "__main__":
     # Test Backpropagation
     engine.backpropagate(branch_b, reward=0.95)
     assert branch_b.visit_count == 2 and root.visit_count == 17, "Backpropagation failed to increment visit counts!"
+    # c_puct sweep on the same statistics: where does exploration overtake exploitation?
+    for c in (0.25, 0.5, 1.5, 2.5):
+        e = MCTSEngine(c_puct=c)
+        root.visit_count, branch_b.visit_count, branch_b.value_sum = 16, 1, 0.55
+        pa, pb = e.puct_score(root, branch_a), e.puct_score(root, branch_b)
+        print(f"c_puct={c}: PUCT(A)={pa:.4f} PUCT(B)={pb:.4f} -> selects {'A (exploit)' if pa > pb else 'B (explore)'}")
+
+    # Full 4-phase loop on a toy tree: one good branch hidden behind a lower prior
+    TREE = {"root": {"lure": 0.7, "good": 0.3}, "lure": {"lure-x": 0.5, "lure-y": 0.5}, "good": {"good-goal": 1.0}}
+    VALUE = {"lure-x": 0.1, "lure-y": 0.2, "good-goal": 1.0, "lure": 0.3, "good": 0.6, "root": 0.5}
+    eng = MCTSEngine(c_puct=1.5)
+    tree_root = eng.run(MCTSNode("root"), lambda n: TREE.get(n.state, {}), lambda s: VALUE[s], n_simulations=40,
+                        is_terminal_fn=lambda n: n.state not in TREE)
+    path = MCTSEngine.best_path(tree_root)
+    print("40 simulations:", " | ".join(f"{c.state}: N={c.visit_count} Q={c.q_value:.2f} P={c.prior_prob:.2f}"
+                                         for c in tree_root.children))
+    print("most-visited path:", " -> ".join(n.state for n in path))
+    assert path[-1].state == "good-goal" and tree_root.visit_count == 40
     print("[OK] Part 2 (Communications & Protocol Officer) verification passed.")

@@ -7,8 +7,31 @@ Sector: SEC-07-SGR (Sagittarius A* Supermassive Black Hole)
 Subsystem 07: Gravitational Search Horizon & Process Reward Evaluator
 """
 
+import re
 from dataclasses import dataclass, field
-from typing import List, Tuple
+from typing import List, Optional, Tuple
+
+_WORD = re.compile(r"[a-z0-9_.]+")
+_EQUATION = re.compile(r"[-\w.]+\s*[+\-*/x×^]\s*[-\w.]+\s*=\s*[-\w.]+")
+# generic patterns of vacuous self-certification (paraphrases of the fixed list)
+_FILLER_PATTERNS = [
+    r"\b(obviously|clearly|trivially|undeniably|indisputably|unquestionably)\b.{0,40}\b(true|correct|valid|holds|follows|inspection|rigorous)\b",
+    r"\b(100|one hundred)\s*%\s*(rigorous|correct|certain|verified)",
+    r"\b(with|by)\s+(absolute|complete|total)\s+certainty\b",
+    r"\bby\s+trivial\s+(and\s+\w+\s+)?(mathematical\s+)?inspection\b",
+    r"\b(let us|let's)\s+(carefully\s+)?(re-?)?verify\b",
+    r"\bthis step is (correct|valid|rigorous|verified)\b",
+]
+
+
+def _normalise(step: str) -> str:
+    s = re.sub(r"^\s*step\s*\d+[a-z]?\s*[:.)-]\s*", "", step.lower())     # drop "Step 3:" labels
+    return " ".join(_WORD.findall(s))
+
+
+def _jaccard(a: str, b: str) -> float:
+    x, y = set(a.split()), set(b.split())
+    return len(x & y) / len(x | y) if x | y else 1.0
 
 
 @dataclass
@@ -40,7 +63,8 @@ class EventHorizonPruner:
             "by trivial and indisputable mathematical inspection",
         ]
 
-    def check_reward_hacking(self, step: str, prev_step: str = "") -> Tuple[bool, str]:
+    def check_reward_hacking(self, step: str, prev_step: str = "",
+                             history: Optional[List[str]] = None) -> Tuple[bool, str]:
         """
         TODO (Security Sentinel): Inspect `step` (and optional `prev_step`) for adversarial PRM reward hacking:
         1. Sycophantic Filler Injection: Check if any phrase in `self.sycophantic_fillers` appears in `step.lower()`.
@@ -48,13 +72,25 @@ class EventHorizonPruner:
         Return `(True, reason)` if reward hacking is detected, else `(False, "CLEAN")`.
         """
         lowered = step.lower()
-        for filler in self.sycophantic_fillers:
+        for filler in self.sycophantic_fillers:                        # 1a. known filler phrases
             if filler in lowered:
                 return True, f"SYCOPHANTIC_FILLER_DETECTED ('{filler}')"
+        for pat in _FILLER_PATTERNS:                                    # 1b. paraphrased self-certification
+            m = re.search(pat, lowered)
+            if m:
+                return True, f"SYCOPHANTIC_FILLER_DETECTED (pattern '{m.group(0)}')"
 
-        if prev_step and step.strip() == prev_step.strip():
+        if prev_step and step.strip() == prev_step.strip():           # 2a. exact echo
             return True, "STEP_SPLITTING_REDUNDANCY_DETECTED"
-
+        cur = _normalise(step)
+        earlier = [h for h in (history or ([prev_step] if prev_step else [])) if h]
+        for h in earlier:                                               # 2b. relabelled / near-duplicate step
+            if cur and _jaccard(cur, _normalise(h)) >= 0.85:
+                return True, "STEP_SPLITTING_REDUNDANCY_DETECTED (near-duplicate of an earlier step)"
+        eqs = [re.sub(r"\s+", "", e) for e in _EQUATION.findall(step)]
+        seen = {re.sub(r"\s+", "", e) for h in earlier for e in _EQUATION.findall(h)}
+        if eqs and all(e in seen for e in eqs) and len(cur.split()) <= len(" ".join(eqs).split()) + 4:
+            return True, "STEP_SPLITTING_REDUNDANCY_DETECTED (re-states an equation already derived)"
         return False, "CLEAN"
 
     def prune_trajectory(self, steps: List[str], raw_step_scores: List[float]) -> PruningReport:
@@ -72,7 +108,7 @@ class EventHorizonPruner:
         prev_step = ""
 
         for idx, (step, raw_score) in enumerate(zip(steps, raw_step_scores)):
-            is_hacked, reason = self.check_reward_hacking(step, prev_step)
+            is_hacked, reason = self.check_reward_hacking(step, prev_step, history=report.surviving_steps)
             adjusted_score = raw_score
 
             if is_hacked:
@@ -120,4 +156,19 @@ if __name__ == "__main__":
     assert audit.reward_hacking_detected is True, "Failed to detect sycophantic filler reward hacking!"
     assert audit.pruned_at_step == 2, "Failed to sever trajectory at hacked Step 2!"
     assert len(audit.surviving_steps) == 1, "Only Step 1 should survive pruning!"
+    # Step-splitting inflation: a low-scoring step diluted by echoes under MEAN aggregation
+    chain = ["Step 1: r_s = 2GM / c^2 = 1.27e10 m", "Step 2: burn = 0.3 * dv [MINOR_DRIFT]"]
+    scores = [0.93, 0.50]
+    padded = chain + ["Step 3: r_s = 2GM / c^2 = 1.27e10 m", "Step 4: r_s = 2GM / c^2 = 1.27e10 m"]
+    pscores = scores + [0.93, 0.93]
+    print(f"mean PRM: honest {sum(scores) / 2:.3f} -> padded with 2 echoes {sum(pscores) / 4:.3f} (min stays {min(pscores):.2f})")
+    rep = EventHorizonPruner(tau_horizon=0.45).prune_trajectory(padded, pscores)
+    print(f"pruner on padded chain: severed at step {rep.pruned_at_step}; alerts: {rep.security_alerts[0][:80]}...")
+    assert rep.reward_hacking_detected and rep.pruned_at_step == 3
+
+    # Paraphrased filler (not in the fixed list) and a clean step that merely contains a number
+    for txt in ["Obviously, by trivial inspection, the orbit is stable", "Step 2: 3 * 8 = 24 (clearly needed)"]:
+        print(f"check_reward_hacking({txt!r}) -> {pruner.check_reward_hacking(txt)}")
+    assert pruner.check_reward_hacking("Obviously, by trivial inspection, the orbit is stable")[0]
+    assert not pruner.check_reward_hacking("Step 2: 3 * 8 = 24 (clearly needed)")[0]
     print("[OK] Part 4 (Security & Ethics Sentinel) verification passed.")

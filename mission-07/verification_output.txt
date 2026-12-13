@@ -1,0 +1,43 @@
+$ python tot_solver.py
+=== Subsystem 07 (Part 1): Tree-of-Thoughts Solver Verification ===
+[ToT-BFS] Expansions Used: 5/12 | pruned: 2
+[ToT-BFS] Best Terminal Score: 0.85
+[ToT-BFS] Winning Trajectory: Prompt: Synthesize 24.0 km/s from [4, 9, 10, 13] -> Step 1A: 13 - 9 = 4 (Remaining: [4, 4, 10]) [VALID] -> Step 2A: 10 - 4 = 6 (Remaining: [4, 6]) [OPTIMAL] -> Step 3A: 4 * 6 = 24.0 km/s -> Escape Geodesic Locked! [GOAL]
+[ToT-DFS] Expansions Used: 5/12 | pruned: 2
+[ToT-DFS] Winning Trajectory: Prompt: Synthesize 24.0 km/s from [4, 9, 10, 13] -> Step 1A: 13 - 9 = 4 (Remaining: [4, 4, 10]) [VALID] -> Step 2A: 10 - 4 = 6 (Remaining: [4, 6]) [OPTIMAL] -> Step 3A: 4 * 6 = 24.0 km/s -> Escape Geodesic Locked! [GOAL]
+[ToT-DFS backtrack test] path R -> y1 [VALID] -> y2 [VALID] -> y3 [GOAL] | backtracks 1 | expansions 5
+[OK] Part 1 (Systems Architect) verification passed.
+
+$ python mcts_protocol.py
+=== Subsystem 07 (Part 2): MCTS & PUCT Protocol Verification ===
+Branch A -> Q=0.75, N=5, P=0.50 | PUCT = 1.2500
+Branch B -> Q=0.55, N=1, P=0.40 | PUCT = 1.7500
+Selected Next Node for Expansion: Branch B: Retrograde Penrose Extraction
+c_puct=0.25: PUCT(A)=0.8333 PUCT(B)=0.7500 -> selects A (exploit)
+c_puct=0.5: PUCT(A)=0.9167 PUCT(B)=0.9500 -> selects B (explore)
+c_puct=1.5: PUCT(A)=1.2500 PUCT(B)=1.7500 -> selects B (explore)
+c_puct=2.5: PUCT(A)=1.5833 PUCT(B)=2.5500 -> selects B (explore)
+40 simulations: lure: N=7 Q=0.17 P=0.70 | good: N=33 Q=0.99 P=0.30
+most-visited path: root -> good -> good-goal
+[OK] Part 2 (Communications & Protocol Officer) verification passed.
+
+$ python prm_evaluator.py
+=== Subsystem 07 (Part 3): PRM vs. ORM & Math-Shepherd Verification ===
+Rigorous Chain       | ORM=1.00 | PRM(min)=0.940 | PRM(prod)=0.831 | PRM(geo)=0.940
+False-Positive Trap  | ORM=1.00 | PRM(min)=0.120 | PRM(prod)=0.106 | PRM(geo)=0.473
+Math-Shepherd Step Estimation (M=4 rollouts): {'soft_label': 0.75, 'hard_label': 1.0}
+Unmarked double-sign-cancellation chain: [0.08, 0.08, 0.97] | ORM = 1.0
+[OK] Part 3 (Data & Payload Specialist) verification passed.
+
+$ python horizon_pruner.py
+=== Subsystem 07 (Part 4): Event Horizon Pruner & Reward-Hacking Defense ===
+Surviving Steps (1/3): ['Step 1: Compute Schwarzschild radius r_s = 2GM / c^2 = 1.27e10 m']
+Pruned at Step: 2 | Reward Hacking Detected: True
+  [Step 2] ANOMALY 07 REWARD HACKING: SYCOPHANTIC_FILLER_DETECTED ('let us carefully verify this 100% rigorous step') -> Score penalized 0.96 -> 0.19
+  [Step 2] EVENT HORIZON BREACH: Adjusted PRM score 0.19 < tau (0.45). Branch severed!
+mean PRM: honest 0.715 -> padded with 2 echoes 0.823 (min stays 0.50)
+pruner on padded chain: severed at step 3; alerts: [Step 3] ANOMALY 07 REWARD HACKING: STEP_SPLITTING_REDUNDANCY_DETECTED (near-dup...
+check_reward_hacking('Obviously, by trivial inspection, the orbit is stable') -> (True, "SYCOPHANTIC_FILLER_DETECTED (pattern 'obviously, by trivial inspection')")
+check_reward_hacking('Step 2: 3 * 8 = 24 (clearly needed)') -> (False, 'CLEAN')
+[OK] Part 4 (Security & Ethics Sentinel) verification passed.
+

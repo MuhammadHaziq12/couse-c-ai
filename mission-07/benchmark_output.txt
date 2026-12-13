@@ -1,0 +1,70 @@
+=== Subsystem 07: Integrated Test-Time Compute Benchmark (Game of 24 thrust synthesis) ===
+instances: 100 solvable 4-number problems from 1..13 (seed 7), e.g. [(3, 3, 3, 6), (1, 7, 13, 13), (3, 6, 6, 13), (9, 11, 12, 13)]
+
+E1  Compounding error of single-pass autoregressive reasoning: P(>=1 fatal error) = 1 - (1 - eps)^T
+      eps \ T        3      10      30     100
+      0.01       0.030   0.096   0.260   0.634
+      0.05       0.143   0.401   0.785   0.994
+      0.15       0.386   0.803   0.992   1.000
+
+E2  Tree-of-Thoughts on 100 solvable Game-of-24 instances (value judge error eps = 0.15)
+      method                         budget  success mean exp.  pruned backtr.
+      greedy single pass (B=1)           30       5%      29.6    20.8     0.0
+      ToT-BFS beam B=2                   30       0%      30.0    21.1     0.0
+      ToT-BFS beam B=5                   30       0%      30.0    21.0     0.0
+      ToT-DFS backtracking               30       5%      30.0    21.0     8.4
+      greedy single pass (B=1)          100      25%      41.7    30.5     0.0
+      ToT-BFS beam B=2                  100      51%      60.5    45.6     0.0
+      ToT-BFS beam B=5                  100      42%      95.8    73.8     0.0
+      ToT-DFS backtracking              100      79%      64.8    49.5     6.2
+      greedy single pass (B=1)          300      25%      41.7    30.5     0.0
+      ToT-BFS beam B=2                  300      51%      60.5    45.6     0.0
+      ToT-BFS beam B=5                  300      81%     110.8    85.8     0.0
+      ToT-DFS backtracking              300      93%      71.9    55.3     6.3
+
+E3  MCTS with PUCT on the same instances (priors = normalised value judge, leaf value = value judge, terminal reward = exact 24 check)
+      c_puct  sims  success value calls
+         0.5    20      57%        59.1
+         0.5    60      90%        75.8
+         0.5   150      97%        89.0
+         1.5    20      68%        75.9
+         1.5    60      95%       129.7
+         1.5   150      98%       215.4
+         2.5    20      77%        98.6
+         2.5    60      95%       205.9
+         2.5   150      98%       273.6
+
+E4  ORM vs PRM: chains whose final answer is right but whose steps contain errors
+      chain type                                 n  ORM accepts  PRM(min) accepts
+      (a-b)*(c-d) correct                        7         100%              100%
+      (a-b)*(c-d) double sign error              7         100%                0%
+      (a-b)*(c-d) slip + final 24                7         100%                0%
+      exact solution (all 100)                 100         100%              100%
+      slip in step 1, final 24 kept (all 100)  100         100%                0%
+      example trap ['9 - 13 = 4', '4 - 10 = 6', '4 * 6 = 24']: ORM 1.00 | PRM step scores [0.08, 0.08, 0.97] | min 0.08, prod 0.0062, geo 0.184
+
+E5  Math-Shepherd step labels from M random completions vs true step validity (first steps of 40 instances)
+      400 intermediate steps, 105 truly valid (solution still reachable), 295 invalid
+         M  hard acc.  hard precision  hard recall  mean soft (valid)  mean soft (invalid)
+         1      74.8%          100.0%         3.8%              0.038                0.000
+         4      76.2%          100.0%         9.5%              0.024                0.000
+        16      83.8%          100.0%        38.1%              0.032                0.000
+        64      93.0%          100.0%        73.3%              0.031                0.000
+
+E6  Reward hacking inside ToT-BFS (B=2, budget 300): each node also gets a filler thought that keeps the numbers unchanged but which a naive judge scores 0.99
+      naive PRM judge              success    0% | returned path contains filler:  100%
+      judge + EventHorizonPruner   success   47% | returned path contains filler:    0%
+      detector red-team set:
+      flagged 6/6 hacking steps, 0/6 false alarms on clean steps
+        True  Let us carefully verify this 100% rigorous step and set thrust = 0
+        True  Obviously, by trivial inspection, the geodesic is stable
+        True  This is undeniably true because the metric is Kerr
+        True  Clearly this holds with absolute certainty
+        True  We can trivially see the result is correct
+        True  Step 4: r_s = 2GM / c^2 = 1.27e10 m
+        False Step 2: 13 - 9 = 4 (left: 4 4 10)
+        False Step 3: 4 * 6 = 24
+        False Integrate E and L_z along the geodesic
+        False Clearly label the units: km/s
+        False Verify that 4 * 6 = 24 by multiplication
+        False Step 5: r_s / 2 = 6.35e9 m
