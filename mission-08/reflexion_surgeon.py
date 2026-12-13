@@ -8,8 +8,10 @@ Subsystem 08: ReWOO DAG Planner, Reflexion Surgeon & MemGPT Virtual Pager
 """
 
 import hashlib
+import random
 import re
-from typing import Callable, Dict, List, Set, Tuple
+import traceback
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 
 class TracebackParser:
@@ -81,6 +83,10 @@ class ReflexionSurgeon:
             prescription = f"Use dict.get() or verify key {summary} exists in telemetry packet."
         elif exc == "IndexError":
             prescription = "Check array bounds before indexing shockwave sample buffer."
+        elif exc == "TypeError" and "NoneType" in summary:
+            prescription = "Replace missing (None) sensor readings with 0.0 before arithmetic."
+        elif exc == "ValueError" and "float" in summary:
+            prescription = "Wrap float() parsing of raw telemetry strings in try/except and default to 0.0."
         else:
             prescription = f"Resolve {exc} ({summary}) with explicit input validation."
 
@@ -125,6 +131,13 @@ class ReflexionSurgeon:
 
         for trial in range(1, self.max_trials + 1):
             duplicate = self.is_duplicate_patch(current_code)
+            if duplicate and trial > 1:
+                # SHA-256 cycle guard: the actor re-proposed a patch that already failed -> stop the loop
+                history.append({"trial": trial, "passed": False, "duplicate": True,
+                                "reflection": "CYCLE_DETECTED: patch already evaluated, repair loop halted"})
+                return {"success": False, "trials_used": trial, "final_code": current_code,
+                        "episodic_buffer": list(self.episodic_buffer), "history": history,
+                        "halt_reason": "CYCLE_DETECTED"}
             passed, stderr = evaluator_fn(current_code)
 
             if passed:
@@ -160,6 +173,87 @@ class ReflexionSurgeon:
             "episodic_buffer": list(self.episodic_buffer),
             "history": history,
         }
+
+
+# ------------------------------------------------------------------------------ grounded evaluator & actors
+def make_test_evaluator(func_name: str, cases: List[Tuple[tuple, Any]], filename: str = "telemetry_parser.py"):
+    """Evaluator M_e: really executes the candidate and its unit tests; failures return the REAL traceback."""
+    def evaluate(code: str) -> Tuple[bool, str]:
+        ns: Dict[str, Any] = {}
+        try:
+            exec(compile(code, filename, "exec"), ns)
+            fn = ns[func_name]
+            for args, expected in cases:
+                got = fn(*args)
+                if abs(got - expected) > 1e-9:
+                    raise AssertionError(f"{func_name}{args!r} returned {got!r}, expected {expected!r}")
+        except Exception:
+            tb = traceback.format_exc()
+            return False, tb
+        return True, ""
+    return evaluate
+
+
+REWRITES = {  # what a code-writing actor does for a given diagnosis (deterministic stand-in for an LLM)
+    "ZeroDivisionError": (r"^(\s*)return (.+?) / (.+)$", r"\1return ((\2) / (\3)) if (\3) else 0.0"),
+    "KeyError": (r"(\w+)\[('\w+')\]", r"\1.get(\2, 0.0)"),
+    "IndexError": (r"(\w+)\[(\w+)\]", r"(\1[\2] if \2 < len(\1) else 0.0)"),
+    "TypeError": (r"for (\w+) in (\w+)", r"for \1 in (0.0 if _v is None else _v for _v in \2)"),
+    "ValueError": (r"float\((\w+)\)", r"_safe_float(\1)"),
+}
+SAFE_FLOAT = "def _safe_float(x):\n    try:\n        return float(x)\n    except (TypeError, ValueError):\n        return 0.0\n"
+
+
+def apply_rewrite(code: str, exc: str, summary: str = "") -> str:
+    pat, rep = REWRITES[exc]
+    if exc == "KeyError" and summary:                    # fix exactly the missing key, everywhere
+        key = summary.strip("'\" ")
+        return re.sub(rf"(\w+)\['{re.escape(key)}'\]", rf"\1.get('{key}', 0.0)", code)
+    new = re.sub(pat, rep, code, count=1, flags=re.M)
+    if exc == "ValueError" and "_safe_float" in new and "def _safe_float" not in new:
+        new = SAFE_FLOAT + new
+    return new
+
+
+def grounded_actor(code: str, reflections: List[str]) -> str:
+    """Actor M_a conditioned on the latest reflection, which names the exception from the real traceback."""
+    m = re.search(r"\| (\w+)\]: Fault '(.*?)'\.", reflections[-1]) if reflections else None
+    exc, summary = (m.group(1), m.group(2)) if m else ("", "")
+    return apply_rewrite(code, exc, summary) if exc in REWRITES else code
+
+
+def make_intrinsic_actor(seed: int = 0):
+    """Ablation (Huang et al., 2023): self-correction WITHOUT the external oracle's traceback -
+    the actor only knows 'something is wrong' and guesses which repair to apply."""
+    rng = random.Random(seed)
+    def actor(code: str, reflections: List[str]) -> str:
+        return apply_rewrite(code, rng.choice(sorted(REWRITES)))
+    return actor
+
+
+BUG_SUITE = {
+    "flux_rate": ("def flux_rate(packet):\n    return packet['flux'] / packet['window']\n",
+                  [(({"flux": 8.0, "window": 2.0},), 4.0), (({"flux": 8.0, "window": 0},), 0.0), (({"window": 2.0},), 0.0)]),
+    "mean_burst": ("def mean_burst(xs):\n    total = 0.0\n    for x in xs:\n        total += x\n    return total / len(xs)\n",
+                   [(([1.0, 3.0],), 2.0), (([],), 0.0)]),
+    "sample_at": ("def sample_at(buf, i):\n    return buf[i] * 2.0\n", [(([1.0, 2.0], 1), 4.0), (([1.0], 5), 0.0)]),
+    "sum_readings": ("def sum_readings(rs):\n    total = 0.0\n    for r in rs:\n        total += r\n    return total\n",
+                     [(([1.0, 2.0],), 3.0), (([1.0, None, 2.0],), 3.0)]),
+    "parse_gain": ("def parse_gain(raw):\n    return float(raw) * 1.5\n", [(("2",), 3.0), (("N/A",), 0.0)]),
+    "shield_ratio": ("def shield_ratio(cfg):\n    return cfg['shield'] / cfg['flux']\n",
+                     [(({"shield": 3.0, "flux": 1.5},), 2.0), (({"flux": 2.0},), 0.0), (({"shield": 1.0, "flux": 0},), 0.0)]),
+}
+
+
+def run_bug_suite(actor_factory, max_trials: int = 5) -> List[Dict[str, Any]]:
+    rows = []
+    for name, (code, cases) in BUG_SUITE.items():
+        surgeon = ReflexionSurgeon(max_trials=max_trials, buffer_cap=3)
+        rep = surgeon.run_repair_loop(code, make_test_evaluator(name, cases), actor_factory())
+        rows.append({"bug": name, "success": rep["success"], "trials": rep["trials_used"],
+                     "halt": rep.get("halt_reason", "PASS" if rep["success"] else "MAX_TRIALS"),
+                     "exceptions": [h.get("exception") for h in rep["history"] if h.get("exception")]})
+    return rows
 
 
 # ==============================================================================
@@ -223,4 +317,28 @@ def normalize_xray_flux(packet):
 
     assert report["success"] is True and report["trials_used"] == 3
     assert surgeon.is_duplicate_patch(PATCH_V3) is True, "Duplicate patch SHA-256 guard failed!"
+
+    # --- real tracebacks from executed unit tests -----------------------------------------------------
+    ok, tb = make_test_evaluator("flux_rate", BUG_SUITE["flux_rate"][1])(BUG_SUITE["flux_rate"][0])
+    print("\nReal traceback parsed:", ReflexionSurgeon().parse_traceback(tb))
+
+    print("\nBug suite (6 faulty telemetry functions, unit tests executed for real, max 5 trials):")
+    print(f"  {'bug':<14}{'grounded Reflexion':<34}{'intrinsic self-correction (no traceback)'}")
+    g_rows = run_bug_suite(lambda: grounded_actor)
+    i_rows = run_bug_suite(lambda: make_intrinsic_actor(seed=1))
+    for g, i in zip(g_rows, i_rows):
+        g_txt = f"{'PASS' if g['success'] else g['halt']} in {g['trials']} trials"
+        i_txt = f"{'PASS' if i['success'] else i['halt']} in {i['trials']} trials"
+        print(f"  {g['bug']:<14}{g_txt:<34}{i_txt}")
+    gs, is_ = sum(r["success"] for r in g_rows), sum(r["success"] for r in i_rows)
+    print(f"  solved: grounded {gs}/6, intrinsic {is_}/6; intrinsic loops stopped by the SHA-256 cycle guard: "
+          f"{sum(r['halt'] == 'CYCLE_DETECTED' for r in i_rows)}")
+    assert gs == 6
+    seeds = [sum(r["success"] for r in run_bug_suite(lambda sd=sd: make_intrinsic_actor(seed=sd))) for sd in range(20)]
+    print(f"  intrinsic over 20 random seeds: mean {sum(seeds) / 20:.2f}/6 solved (min {min(seeds)}, max {max(seeds)})")
+
+    cyc = ReflexionSurgeon(max_trials=6).run_repair_loop(BUGGY_CODE_V1, mock_unit_test_evaluator,
+                                                         lambda c, r: BUGGY_CODE_V1 + "\n")
+    print("actor that re-submits the same patch:", cyc["halt_reason"], "after", cyc["trials_used"], "trials")
+    assert cyc["halt_reason"] == "CYCLE_DETECTED" and cyc["trials_used"] == 2
     print("[OK] Part 2 (Communications & Protocol Officer) verification passed.")

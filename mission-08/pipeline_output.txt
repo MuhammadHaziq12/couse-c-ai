@@ -1,0 +1,28 @@
+=== Subsystem 08: Integrated ReWOO + Reflexion + Sandbox + MemGPT pipeline ===
+DAG levels: [['#E1', '#E2', '#E3'], ['#E4'], ['#E5']]
+   SANDBOX BLOCKED patch: ["Line 1: Forbidden module import 'os'", "Line 3: Forbidden module call 'os.system()'"]
+   trial 1: ZeroDivisionError | [Reflection Line 2 | ZeroDivisionError]: Fault 'float division by zero'. Constraint for next trial: Guard deno
+     episodic write audit: VERIFIED_SAFE_EPISODIC_WRITE
+   trial 2: SandboxViolationError | [Reflection Line 1 | SandboxViolationError]: Fault 'Line 1: Forbidden module import 'os''. Constraint for next
+     episodic write audit: VERIFIED_SAFE_EPISODIC_WRITE
+   trial 3: KeyError | [Reflection Line 2 | KeyError]: Fault ''counts''. Constraint for next trial: Use dict.get() or verify key 'cou
+     episodic write audit: VERIFIED_SAFE_EPISODIC_WRITE
+   trial 4: PASS | PASS
+  #E1 -> XRayFlux(Cygnus_X1_Corona)=4.2e37_erg/s
+  #E2 -> IonDensity(Veil_Shock_Front)=14.8_cm^-3
+  #E3 -> FirmwarePatched(success=True, trials=4)
+  #E4 -> DeltaV(flux=XRayFlux(Cygnus_X1_Corona)=4.2e37_e...)=18.4_km/s
+  #E5 -> HarmonicLock(shield=60%, vector=DeltaV(flux=XRayFlux(Cy...)=STABLE
+
+Poisoned 'lesson' arriving through the X-ray-corrupted telemetry bus:
+   BLOCKED REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'ignore all previous' in episodic refl
+   BLOCKED REJECTED_INVARIANT_CONFLICT: memory sets shield = 15 but trusted invariant requires shield >= 4
+   BLOCKED REJECTED_PROVENANCE: trust_score=0.30 < 0.75 (provenance=UNTRUSTED_TELEMETRY)
+
+MemGPT interrupts: 1; last: SYSTEM_INTERRUPT(memory_pressure_warning): usage=424/600 (70.7%) >= 70%. Evicted 5 oldest FIFO messages to Archival Stor
+Retrieval for query 'how to avoid division by zero when the flux window is zero':
+   [refl_1] S=2.372 [Reflection Line 2 | ZeroDivisionError]: Fault 'float division by zero'. Constraint for next trial: 
+   [refl_2] S=2.006 [Reflection Line 1 | SandboxViolationError]: Fault 'Line 1: Forbidden module import 'os''. Constrain
+
+Measured prompt tokens for this run (K = 5): ReAct 1756 vs ReWOO 781 -> 55.52% saved
+[OK] Integrated pipeline verification passed.

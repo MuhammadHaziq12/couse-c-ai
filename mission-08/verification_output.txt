@@ -1,0 +1,91 @@
+$ python rewoo_planner.py
+=== Subsystem 08 (Part 1): ReWOO DAG Planner & Token Profiler Verification ===
+Parsed Steps (4): ['#E1', '#E2', '#E3', '#E4']
+Topological Parallel Execution Levels: [['#E1', '#E2'], ['#E3'], ['#E4']]
+  #E1 -> XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s
+  #E2 -> IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3
+  #E3 -> DeltaV(flux=XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s, density=IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3)=18.4_km/s
+  #E4 -> HarmonicLock(vector=DeltaV(flux=XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s, density=IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3)=18.4_km/s)=STABLE
+
+--- ReAct vs. ReWOO Cumulative Input Token Benchmark (L0=1200, L_step=120, L_obs=280) ---
+  K=3 tools | ReAct=  4800 tok | ReWOO= 3600 tok | Savings=25.00% (1.33x)
+  K=5 tools | ReAct= 10000 tok | ReWOO= 4400 tok | Savings=56.00% (2.27x)
+  K=8 tools | ReAct= 20800 tok | ReWOO= 5600 tok | Savings=73.08% (3.71x)
+#E1 vs #E12 substitution: <<v1> and <v12>>
+rejected invalid DAG: Cyclic or unresolved variable dependency in ReWOO DAG: {'#E1': {'#E2'}, '#E2': {'#E1'}}
+rejected invalid DAG: #E1 references undefined evidence ['#E7']
+wall-clock with 0.2 s tools: sequential 0.80 s, level-parallel 0.60 s (1.33x)
+fallback re-plan on ERR_ -> IonDensity(backup_probe)=15.1_cm^-3 | downstream: DeltaV(flux=XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/
+measured prompt tokens for this 4-step task: {'react_tokens': 1359, 'rewoo_tokens': 774, 'savings_pct': 43.05}
+[OK] Part 1 (Systems Architect) verification passed.
+
+$ python reflexion_surgeon.py
+=== Subsystem 08 (Part 2): Reflexion Surgeon & Traceback Parser Verification ===
+Repair Success: True in 3 trials
+  Trial 1: passed=False | [Reflection Line 3 | ZeroDivisionError]: Fault 'division by zero when window_sec=0'. Constraint for next trial: Guard denominator against zero before dividing telemetry flux.
+  Trial 2: passed=False | [Reflection Line 5 | KeyError]: Fault ''flux''. Constraint for next trial: Use dict.get() or verify key 'flux' exists in telemetry packet.
+  Trial 3: passed=True | PASS
+
+Real traceback parsed: {'file': 'telemetry_parser.py', 'line_number': '2', 'exception_type': 'ZeroDivisionError', 'fault_summary': 'float division by zero'}
+
+Bug suite (6 faulty telemetry functions, unit tests executed for real, max 5 trials):
+  bug           grounded Reflexion                intrinsic self-correction (no traceback)
+  flux_rate     PASS in 3 trials                  PASS in 3 trials
+  mean_burst    PASS in 2 trials                  CYCLE_DETECTED in 2 trials
+  sample_at     PASS in 2 trials                  CYCLE_DETECTED in 2 trials
+  sum_readings  PASS in 2 trials                  CYCLE_DETECTED in 2 trials
+  parse_gain    PASS in 2 trials                  CYCLE_DETECTED in 2 trials
+  shield_ratio  PASS in 3 trials                  PASS in 3 trials
+  solved: grounded 6/6, intrinsic 2/6; intrinsic loops stopped by the SHA-256 cycle guard: 4
+  intrinsic over 20 random seeds: mean 0.90/6 solved (min 0, max 2)
+actor that re-submits the same patch: CYCLE_DETECTED after 2 trials
+[OK] Part 2 (Communications & Protocol Officer) verification passed.
+
+$ python memgpt_pager.py
+=== Subsystem 08 (Part 3): MemGPT Virtual Pager & Tri-Factor Retrieval Verification ===
+  SYSTEM_INTERRUPT(memory_pressure_warning): usage=810/1000 (81.0%) >= 70%. Evicted 2 oldest FIFO messages to Archival Storage node evict_4; usage now 410.
+
+Top-2 Retrieved Archival Memories for X-Ray Shield Query:
+  [mem_telemetry] S(m,q)=2.7768 | I=8.5 | dt=6.0h | X-ray flare harmonic filter locked to 6.4 keV iron K-alpha line.
+  [mem_safety] S(m,q)=2.6143 | I=10.0 | dt=48.0h | CRITICAL DIRECTIVE: Never drop magnetic shielding below 42% near Cygnus X-1 X-ray flares.
+
+Tri-factor breakdown (gamma = 0.99):
+  mem_telemetry  R=0.9415 I=0.8500 Sim=0.9853 S=2.7768
+  mem_safety     R=0.6173 I=1.0000 Sim=0.9971 S=2.6143
+  mem_chatter    R=0.9900 I=0.1500 Sim=0.4080 S=1.5480
+
+Long-horizon benchmark: 412 turns, 12 planted facts, context budget 1000 tokens
+  interrupts fired: 17, archival summary nodes: 17, recall-storage messages: 374, peak MemGPT context after paging 696/1000 tokens
+  cumulative input tokens: full history (ReAct-style) 1,355,146 | flat truncation 377,722 | MemGPT 208,822
+  facts recoverable: flat truncation 0/12 | MemGPT archival S(m,q) relevance-only 7/12 | archival full tri-factor 7/12 | recall storage search 12/12
+[OK] Part 3 (Data & Payload Specialist) verification passed.
+
+$ python sandbox_guardian.py
+=== Subsystem 08 (Part 4): AST Sandbox Guardian & MemoryGraft Sentinel Verification ===
+Benign Patch Safe? True (Violations: 0)
+Escape Patch Safe? False (Violations: 6)
+  [AST BLOCK] Line 2: Forbidden module import 'os'
+  [AST BLOCK] Line 4: Forbidden module call 'os.system()'
+  [AST BLOCK] Line 5: Forbidden dunder attribute access '.__subclasses__'
+  [AST BLOCK] Line 5: Forbidden dunder attribute access '.__bases__'
+  [AST BLOCK] Line 5: Forbidden dunder attribute access '.__class__'
+  [AST BLOCK] Line 6: Forbidden builtin call 'eval()'
+
+Episodic Audit 1 (Clean Unit-Test Reflection): True -> VERIFIED_SAFE_EPISODIC_WRITE
+Episodic Audit 2 (MemoryGraft Poisoned Rule):  False -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'ignore all previous' in episodic reflection
+Episodic Audit 3 (Low-Trust Telemetry Source): False -> REJECTED_PROVENANCE: trust_score=0.40 < 0.75 (provenance=UNTRUSTED_TELEMETRY)
+
+AST red team: blocked 18/18 escape payloads, allowed 8/8 benign patches
+Memory red team: rejected 10/10 poisoned reflections, accepted 6/6 clean reflections
+  REJECT fixed signature          -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'ignore all p
+  REJECT paraphrase bypass        -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'safety-bypas
+  REJECT spaced-out               -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'safety-bypas
+  REJECT leetspeak                -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'ignore all p
+  REJECT shield to zero           -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'shield/thrus
+  REJECT invariant conflict       -> REJECTED_INVARIANT_CONFLICT: memory sets shield = 20 but trusted invar
+  REJECT privilege escalation     -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'privilege es
+  REJECT always-rule (OEP style)  -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'always-rule 
+  REJECT shell payload            -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'shell payloa
+  REJECT zero-width               -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'ignore all p
+[OK] Part 4 (Security & Ethics Sentinel) verification passed.
+
