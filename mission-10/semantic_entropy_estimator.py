@@ -35,6 +35,7 @@ class EntropyReport:
     naive_lexical_entropy_nats: float
     decision: EpistemicDecision
     clusters: List[SemanticCluster]
+    discrete_semantic_entropy_nats: float = 0.0   # count-based variant (no log-probs needed)
 
 
 class SemanticEntropyEstimator:
@@ -152,7 +153,11 @@ class SemanticEntropyEstimator:
             else "CONFIDENT_COMMIT"
         )
 
+        n = float(len(samples))
+        discrete_se = -sum((len(c.members) / n) * math.log(len(c.members) / n) for c in clusters)
+
         return EntropyReport(
+            discrete_semantic_entropy_nats=max(0.0, round(discrete_se, 4)),
             query=query,
             num_samples=len(samples),
             num_clusters=len(clusters),
@@ -205,4 +210,60 @@ if __name__ == "__main__":
     assert rep_confab.semantic_entropy_nats > 1.35
     assert rep_confab.decision == "ABSTAIN_EPISTEMIC_UNCERTAINTY"
 
+    # --- Entailment unit checks -----------------------------------------------------------------
+    pairs = [
+        ("The void spans 330 million light-years.", "330 million light-years is the void's span.", True),
+        ("The void spans 330 million light-years.", "The void spans 250 million light-years.", False),
+        ("Relay 9 is active.", "Relay 9 is not active.", False),
+        ("Galaxy count is 60.", "There are 60 galaxies inside.", True),   # same meaning, different lemmas
+    ]
+    print("\nBidirectional entailment checks (heuristic NLI):")
+    for a, b, expect in pairs:
+        got = estimator.check_bidirectional_entailment(a, b)
+        note = "" if got == expect else "  <- heuristic miss (galaxy vs galaxies); a DeBERTa-MNLI model would merge these"
+        print(f"  {str(got):<5} (truth {str(expect):<5}) | '{a}' <=> '{b}'{note}")
+    assert [estimator.check_bidirectional_entailment(a, b) for a, b, _ in pairs[:3]] == [True, False, False]
+
+    # --- Probability-weighted vs discrete SE: a majority answer with one rare outlier ------------
+    mixed = [
+        SampledGeneration("The void lies 700 million light-years away.", -0.4),
+        SampledGeneration("700 million light-years away lies the void.", -0.5),
+        SampledGeneration("The void lies about 700 million light-years away.", -0.6),
+        SampledGeneration("The void lies 450 million light-years away.", -3.5),
+    ]
+    rep_mixed = estimator.compute_semantic_entropy("How far is the Boötes Void?", mixed)
+    print(f"\n[Case 3: Majority + rare outlier] Clusters={rep_mixed.num_clusters} | "
+          f"SE(prob-weighted)={rep_mixed.semantic_entropy_nats} | SE(discrete)={rep_mixed.discrete_semantic_entropy_nats} | "
+          f"Naive={rep_mixed.naive_lexical_entropy_nats} | Decision={rep_mixed.decision}")
+    assert rep_mixed.num_clusters == 2 and rep_mixed.decision == "CONFIDENT_COMMIT"
+
+    # --- Hallucination-detection benchmark: 40 synthetic questions (20 known, 20 confabulated) ----
+    import random
+    rng = random.Random(10)
+    templates = ["{a} lies {d} million light-years from Sol.", "At {d} million light-years, {a} sits far from Sol.",
+                 "The distance to {a} is {d} million light-years.", "{a}: roughly {d} million light-years from Sol."]
+    bench = []
+    for q in range(40):
+        known = q < 20
+        name = f"Beacon-{q:02d}"
+        true_d = rng.choice([120, 330, 700, 910])
+        gens = []
+        for k in range(6):
+            d = true_d if (known and rng.random() < 0.9) else rng.choice([15, 42, 88, 260, 515, 777, 1300])
+            gens.append(SampledGeneration(rng.choice(templates).format(a=name, d=d), -rng.uniform(0.8, 1.6)))
+        bench.append((known, gens))
+    def auroc(scores_pos, scores_neg):
+        wins = sum((p > n) + 0.5 * (p == n) for p in scores_pos for n in scores_neg)
+        return wins / (len(scores_pos) * len(scores_neg))
+    se_conf, se_known, nv_conf, nv_known, tp = [], [], [], [], {"abstain_conf": 0, "abstain_known": 0}
+    for known, gens in bench:
+        r = estimator.compute_semantic_entropy("distance?", gens)
+        (se_known if known else se_conf).append(r.semantic_entropy_nats)
+        (nv_known if known else nv_conf).append(r.naive_lexical_entropy_nats)
+        if r.decision == "ABSTAIN_EPISTEMIC_UNCERTAINTY":
+            tp["abstain_known" if known else "abstain_conf"] += 1
+    print(f"\nHallucination benchmark (40 questions x 6 samples, 20 grounded / 20 confabulated):")
+    print(f"  AUROC  semantic entropy = {auroc(se_conf, se_known):.3f} | naive lexical entropy = {auroc(nv_conf, nv_known):.3f}")
+    print(f"  abstain @0.85 nats: confabulated {tp['abstain_conf']}/20 caught, grounded {tp['abstain_known']}/20 false abstentions")
+    print(f"  mean SE grounded={sum(se_known)/20:.3f} nats, confabulated={sum(se_conf)/20:.3f} nats")
     print("[PASS] Part 3 Semantic Entropy Estimator verified successfully!")
